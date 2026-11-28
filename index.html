@@ -136,7 +136,100 @@
             background-color: #f8d7da !important;
             filter: brightness(0.95);
           }
-        </style>
+        
+          /* ===== MODAL PIX RESPONSIVO - CELULAR ===== */
+          #pixModal .modal-dialog {
+            margin: 10px auto;
+            max-width: 500px;
+          }
+          #pixModal .modal-content {
+            max-height: 92vh;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+          }
+          #pixModal .modal-body {
+            overflow-y: auto;
+            flex: 1 1 auto;
+            -webkit-overflow-scrolling: touch;
+          }
+          #pixModal .modal-footer {
+            flex-shrink: 0;
+          }
+          #pixModal img[alt="QR Code Pix"] {
+            max-width: 200px !important;
+            width: 100%;
+            height: auto;
+          }
+          @media (max-width: 576px) {
+            #pixModal .modal-dialog {
+              margin: 8px;
+              max-width: calc(100vw - 16px);
+            }
+            #pixModal .modal-content {
+              max-height: 92vh;
+              border-radius: 12px;
+            }
+            #pixModal .modal-header-custom {
+              padding: 10px 12px !important;
+            }
+            #pixModal .pix-header-left img {
+              height: 26px !important;
+            }
+            #pixModal .modal-body {
+              padding: 12px 14px !important;
+            }
+            #pixModal .alert {
+              font-size: 0.9rem !important;
+              padding: 8px !important;
+            }
+            #pixModal #pix-timer {
+              font-size: 1.2rem !important;
+            }
+            #pixModal .pix-summary-box {
+              max-height: 90px !important;
+              font-size: 0.85rem;
+            }
+            #pixModal .d-flex.justify-content-between {
+              flex-wrap: nowrap !important;
+              gap: 8px;
+            }
+            #pixModal .d-flex.justify-content-between span:first-child {
+              font-size: 1rem !important;
+              white-space: nowrap;
+            }
+            #pixModal #pix-summary-total {
+              font-size: 1.2rem !important;
+              white-space: nowrap;
+            }
+            #pixModal img[alt="QR Code Pix"] {
+              max-width: 165px !important;
+              padding: 6px !important;
+            }
+            #pixModal .input-group {
+              flex-wrap: nowrap !important;
+            }
+            #pixModal #pix-code {
+              min-width: 0;
+              flex: 1 1 auto;
+              font-size: 0.85rem !important;
+              padding: 8px !important;
+            }
+            #pixModal .input-group .btn {
+              flex: 0 0 auto;
+              font-size: 0.85rem !important;
+              padding: 8px 12px !important;
+            }
+            #pixModal .modal-footer {
+              padding: 10px 12px !important;
+            }
+            #pixModal .modal-footer .btn {
+              font-size: 1rem !important;
+              padding: 10px !important;
+            }
+          }
+
+</style>
 </head>
 <body onload="iniciar();">	
       
