@@ -25,9 +25,7 @@ async function getBrowser() {
             args: chromium.args,
             defaultViewport: chromium.defaultViewport,
             // Baixa o Chromium compactado na primeira execução
-            executablePath: await chromium.executablePath(
-                "https://github.com/Sparticuz/chromium/releases/download/v141.0.0/chromium-v141.0.0-pack.tar"
-            ),
+            executablePath: await chromium.executablePath(),
             headless: chromium.headless,
         });
     }
