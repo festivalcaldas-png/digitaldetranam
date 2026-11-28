@@ -15,5 +15,8 @@
     "tough-cookie": "^6.1.0",
     "@sparticuz/chromium": "^138.0.2"
   },
-  "type": "module"
+  "type": "module",
+  "engines": {
+    "node": "22.x"
+  }
 }
