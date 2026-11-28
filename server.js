@@ -3,6 +3,7 @@ import puppeteer from 'puppeteer-core';
 import chromium from '@sparticuz/chromium-min';
 import * as cheerio from 'cheerio';
 import cors from 'cors';
+import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
 
@@ -20,12 +21,23 @@ let browser;
 // Função para iniciar o navegador na nuvem
 async function getBrowser() {
     if (!browser) {
-        console.log('Iniciando o Chromium serverless...');
+        console.log('Iniciando o Chromium...');
+        // 1) Tenta usar o Chromium do sistema (instalado pelo Nixpacks no Railway)
+        // O nixpacks.toml já seta PUPPETEER_EXECUTABLE_PATH=/root/.nix-profile/bin/chromium
+        let executablePath = process.env.PUPPETEER_EXECUTABLE_PATH || '/root/.nix-profile/bin/chromium';
+        if (!fs.existsSync(executablePath)) {
+            console.log('Chromium do sistema não achado, baixando pack v158...');
+            // 2) Se não achar o do sistema, baixa o pack da versão 158 (mesma do package.json)
+            executablePath = await chromium.executablePath(
+                "https://github.com/Sparticuz/chromium/releases/download/v158.0.0/chromium-v158.0.0-pack.tar"
+            );
+        } else {
+            console.log('Usando Chromium do sistema:', executablePath);
+        }
         browser = await puppeteer.launch({
-            args: chromium.args,
+            args: [...chromium.args, '--no-sandbox', '--disable-setuid-sandbox'],
             defaultViewport: chromium.defaultViewport,
-            // Baixa o Chromium compactado na primeira execução
-            executablePath: await chromium.executablePath(),
+            executablePath,
             headless: chromium.headless,
         });
     }
