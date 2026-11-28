@@ -1,4 +1,11 @@
 [phases.setup]
 nixPkgs = ["nodejs_22"]
+
 [phases.install]
 cmds = ["npm install --omit=dev"]
+
+[phases.build]
+cmds = ["echo build-ok"]
+
+[start]
+cmd = "node server.js"
