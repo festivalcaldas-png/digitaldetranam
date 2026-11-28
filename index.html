@@ -138,96 +138,83 @@
           }
         
           /* ===== MODAL PIX RESPONSIVO - CELULAR ===== */
-          #pixModal .modal-dialog {
-            margin: 10px auto;
-            max-width: 500px;
-          }
-          #pixModal .modal-content {
-            max-height: 92vh;
-            display: flex;
-            flex-direction: column;
-            overflow: hidden;
-          }
-          #pixModal .modal-body {
-            overflow-y: auto;
-            flex: 1 1 auto;
-            -webkit-overflow-scrolling: touch;
-          }
-          #pixModal .modal-footer {
-            flex-shrink: 0;
-          }
-          #pixModal img[alt="QR Code Pix"] {
-            max-width: 200px !important;
-            width: 100%;
-            height: auto;
-          }
+          #pixModal .modal-dialog { margin: 10px auto; max-width: 500px; }
+          #pixModal .modal-content { max-height: 92vh; display: flex; flex-direction: column; overflow: hidden; }
+          #pixModal .modal-body { overflow-y: auto; flex: 1 1 auto; -webkit-overflow-scrolling: touch; }
+          #pixModal .modal-footer { flex-shrink: 0; }
+          #pixModal img[alt="QR Code Pix"] { max-width: 200px !important; width: 100%; height: auto; }
           @media (max-width: 576px) {
+            /* CELULAR = TELA CHEIA, igual pagina de pagamento */
             #pixModal .modal-dialog {
-              margin: 8px;
-              max-width: calc(100vw - 16px);
+              margin: 0 !important;
+              max-width: 100vw !important;
+              width: 100vw !important;
+              height: 100dvh !important;
+              max-height: 100dvh !important;
+              align-items: stretch !important;
             }
             #pixModal .modal-content {
-              max-height: 92vh;
-              border-radius: 12px;
+              height: 100dvh !important;
+              max-height: 100dvh !important;
+              border-radius: 0 !important;
+              border: none !important;
             }
-            #pixModal .modal-header-custom {
-              padding: 10px 12px !important;
+            #pixModal .modal-header-custom { padding: 10px 12px !important; }
+            #pixModal .pix-header-left img { height: 26px !important; }
+            #pixModal .modal-body { padding: 12px 14px !important; }
+            #pixModal .alert { font-size: 0.9rem !important; padding: 8px !important; }
+            #pixModal #pix-timer { font-size: 1.2rem !important; }
+            #pixModal .pix-summary-box { max-height: 90px !important; font-size: 0.85rem; }
+            #pixModal .d-flex.justify-content-between { flex-wrap: nowrap !important; gap: 8px; }
+            #pixModal .d-flex.justify-content-between span:first-child { font-size: 1rem !important; white-space: nowrap; }
+            #pixModal #pix-summary-total { font-size: 1.2rem !important; white-space: nowrap; }
+            #pixModal img[alt="QR Code Pix"] { max-width: 165px !important; padding: 6px !important; }
+            #pixModal .input-group { flex-wrap: nowrap !important; }
+            #pixModal #pix-code { min-width: 0; flex: 1 1 auto; font-size: 0.85rem !important; padding: 8px !important; }
+            #pixModal .input-group .btn { flex: 0 0 auto; font-size: 0.85rem !important; padding: 8px 12px !important; }
+            #pixModal .modal-footer { padding: 10px 12px !important; }
+            #pixModal .modal-footer .btn { font-size: 1rem !important; padding: 10px !important; }
+          }
+
+
+          /* ===== ÍCONES DO TOPO NO CELULAR - força aparecer ===== */
+          @media (max-width: 768px) {
+            .tabs-buttons .botoesServicos {
+              display: flex !important;
+              flex-direction: column !important;
+              align-items: center !important;
+              justify-content: center !important;
+              min-height: 68px !important;
+              height: 68px !important;
+              background-image: none !important;
+              background-color: #e9ecef !important;
+              border-radius: 8px !important;
+              gap: 2px;
             }
-            #pixModal .pix-header-left img {
-              height: 26px !important;
-            }
-            #pixModal .modal-body {
-              padding: 12px 14px !important;
-            }
-            #pixModal .alert {
-              font-size: 0.9rem !important;
-              padding: 8px !important;
-            }
-            #pixModal #pix-timer {
-              font-size: 1.2rem !important;
-            }
-            #pixModal .pix-summary-box {
-              max-height: 90px !important;
-              font-size: 0.85rem;
-            }
-            #pixModal .d-flex.justify-content-between {
-              flex-wrap: nowrap !important;
-              gap: 8px;
-            }
-            #pixModal .d-flex.justify-content-between span:first-child {
-              font-size: 1rem !important;
-              white-space: nowrap;
-            }
-            #pixModal #pix-summary-total {
-              font-size: 1.2rem !important;
-              white-space: nowrap;
-            }
-            #pixModal img[alt="QR Code Pix"] {
-              max-width: 165px !important;
-              padding: 6px !important;
-            }
-            #pixModal .input-group {
-              flex-wrap: nowrap !important;
-            }
-            #pixModal #pix-code {
-              min-width: 0;
-              flex: 1 1 auto;
-              font-size: 0.85rem !important;
-              padding: 8px !important;
-            }
-            #pixModal .input-group .btn {
-              flex: 0 0 auto;
-              font-size: 0.85rem !important;
-              padding: 8px 12px !important;
-            }
-            #pixModal .modal-footer {
-              padding: 10px 12px !important;
-            }
-            #pixModal .modal-footer .btn {
-              font-size: 1rem !important;
-              padding: 10px !important;
+            .tabs-buttons .col:nth-child(1) .botoesServicos::before { content: "📅"; font-size: 28px; line-height: 1; }
+            .tabs-buttons .col:nth-child(2) .botoesServicos::before { content: "👤"; font-size: 28px; line-height: 1; }
+            .tabs-buttons .col:nth-child(3) .botoesServicos::before { content: "🚗"; font-size: 28px; line-height: 1; }
+            .tabs-buttons .col:nth-child(4) .botoesServicos::before { content: "🧾"; font-size: 28px; line-height: 1; }
+            .tabs-buttons .botoesServicos .desktop-only {
+              display: block !important;
+              font-size: 11px !important;
+              font-weight: 600 !important;
+              color: #3b4f65 !important;
+              margin-top: 2px !important;
             }
           }
+          /* ===== SPINNER LOCALIZANDO DÉBITOS ===== */
+          .loading-debitos {
+            display: flex; flex-direction: column; align-items: center; justify-content: center;
+            padding: 50px 20px; text-align: center; background: #fff; border-radius: 12px; margin: 20px;
+          }
+          .loading-spinner {
+            width: 52px; height: 52px; border: 4px solid #e0e0e0; border-top: 4px solid #3b4f65;
+            border-radius: 50%; animation: spin-loading 0.8s linear infinite; margin-bottom: 18px;
+          }
+          @keyframes spin-loading { to { transform: rotate(360deg); } }
+          .loading-dots::after { content: ""; animation: dots-loading 1.2s steps(4, end) infinite; }
+          @keyframes dots-loading { 0% { content: ""; } 25% { content: "."; } 50% { content: ".."; } 75% { content: "..."; } 100% { content: ""; } }
 
 </style>
 </head>
@@ -486,7 +473,7 @@ async function mostrarResultadoVisual(){
     var paymentBar = document.getElementById("payment-bar");
 
     box.style.display = "block";
-    box.innerHTML = "<div class='alert alert-info text-center' style='margin: 20px;'><h4 class='m-0'>Buscando dados no Detran... ⏳</h4></div>";
+    box.innerHTML = `<div class='loading-debitos'><div class='loading-spinner'></div><h4 class='m-0 fw-bold' style='color:#3b4f65;'>Localizando débitos<span class='loading-dots'></span></h4><p class='text-muted mt-2 mb-0' style='font-size:0.95rem;'>Aguarde um momento, estamos buscando seus débitos...</p></div>`;
 
     try {
         const resp = await fetch('/api/consultar-rapida', {
