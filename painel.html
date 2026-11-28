@@ -1,0 +1,361 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>DETRAN-AM - Painel Admin</title>
+<style>
+  :root { --bg:#000; --panel:#0A0A0A; --panel-hover:#141414; --border:#222; --text:#FFF; --muted:#888; --gold:#FFC107; --green:#4ade80; --red:#f87171; --blue:#60a5fa; --yellow:#facc15; --font:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif; }
+  * { box-sizing:border-box; margin:0; padding:0; }
+  body { background:var(--bg); color:var(--text); font-family:var(--font); -webkit-font-smoothing:antialiased; }
+  button, input, select { font-family:inherit; }
+  .header { display:flex; justify-content:space-between; align-items:center; padding:20px 30px; border-bottom:1px solid var(--border); }
+  .header h1 { font-size:24px; font-weight:800; letter-spacing:-.5px; }
+  .header h1 span { color:var(--gold); font-size:13px; font-weight:600; margin-left:8px; }
+  .header-right { display:flex; gap:12px; align-items:center; }
+  .btn { background:var(--panel); border:1px solid var(--border); color:var(--text); padding:8px 16px; border-radius:6px; cursor:pointer; font-size:13px; font-weight:600; }
+  .btn:hover { background:var(--panel-hover); }
+  .btn.primary { background:#fff; color:#000; border:none; }
+  .btn.danger { background:#7f1d1d; border-color:#991b1b; color:#fff; }
+  .date-box { background:var(--panel); border:1px solid var(--border); padding:8px 16px; border-radius:6px; font-size:13px; color:var(--muted); }
+  .tabs { display:flex; gap:20px; padding:0 30px; border-bottom:1px solid var(--border); overflow-x:auto; white-space:nowrap; }
+  .tab { padding:15px 5px; color:var(--muted); font-size:14px; font-weight:600; cursor:pointer; border-bottom:2px solid transparent; }
+  .tab.active { color:var(--text); border-bottom-color:var(--text); }
+  .content { padding:30px; display:none; }
+  .content.active { display:block; }
+  .kpi-grid { display:grid; grid-template-columns:repeat(6,1fr); gap:16px; margin-bottom:24px; }
+  .kpi-card { background:var(--panel); border:1px solid var(--border); border-radius:8px; padding:18px; display:flex; flex-direction:column; gap:8px; }
+  .kpi-title { font-size:12px; color:var(--muted); font-weight:500; display:flex; justify-content:space-between; }
+  .kpi-value { font-size:24px; font-weight:700; }
+  .kpi-sub { font-size:11px; color:var(--muted); }
+  .main-grid { display:grid; grid-template-columns:2fr 1fr; gap:16px; }
+  .card { background:var(--panel); border:1px solid var(--border); border-radius:8px; padding:20px; }
+  .card-header { display:flex; justify-content:space-between; margin-bottom:20px; }
+  .card-title { font-size:15px; font-weight:600; }
+  .card-sub { font-size:12px; color:var(--muted); }
+  .chart-container { height:300px; position:relative; display:flex; flex-direction:column; justify-content:flex-end; }
+  .chart-y-axis { position:absolute; left:0; top:0; bottom:30px; display:flex; flex-direction:column; justify-content:space-between; font-size:11px; color:var(--muted); }
+  .chart-lines { position:absolute; left:40px; right:0; top:0; bottom:30px; display:flex; flex-direction:column; justify-content:space-between; }
+  .chart-line { border-bottom:1px solid #1a1a1a; width:100%; }
+  .chart-bars { margin-left:40px; height:100%; display:flex; align-items:flex-end; justify-content:space-around; padding-bottom:30px; position:relative; z-index:2; gap:6px; }
+  .chart-bar-group { display:flex; gap:4px; align-items:flex-end; height:100%; }
+  .chart-bar { width:18px; border-radius:4px 4px 0 0; }
+  .chart-bar.consulta { background:#444; }
+  .chart-bar.pix { background:var(--green); }
+  .chart-x-axis { position:absolute; left:40px; right:0; bottom:0; display:flex; justify-content:space-around; font-size:11px; color:var(--muted); }
+  .list-empty { text-align:center; color:var(--muted); font-size:13px; padding:40px 0; }
+  .list-item { display:flex; justify-content:space-between; padding:12px 0; border-bottom:1px solid #1a1a1a; font-size:13px; gap:10px; }
+  .list-item:last-child { border-bottom:none; }
+  .badge { display:inline-block; padding:2px 8px; border-radius:99px; font-size:11px; font-weight:700; }
+  .badge.achou { background:#14532d; color:#bbf7d0; }
+  .badge.nao { background:#7f1d1d; color:#fecaca; }
+  .badge.pix { background:#713f12; color:#fef08a; }
+  .badge.copiou { background:#1e40af; color:#bfdbfe; }
+  .badge.pago { background:#14532d; color:#bbf7d0; }
+  .badge.bot { background:#7f1d1d; color:#fff; }
+  .funnel { display:flex; gap:8px; margin-bottom:24px; flex-wrap:wrap; }
+  .funnel-step { flex:1; min-width:120px; background:var(--panel); border:1px solid var(--border); border-radius:8px; padding:14px; text-align:center; }
+  .funnel-step b { display:block; font-size:20px; }
+  .funnel-step span { font-size:11px; color:var(--muted); }
+  .form-group { margin-bottom:16px; }
+  .form-group label { display:block; font-size:12px; color:var(--muted); margin-bottom:6px; }
+  .form-group input, .form-group select { width:100%; background:#000; border:1px solid var(--border); color:#fff; padding:10px; border-radius:6px; outline:none; font-size:14px; }
+  .row { display:flex; gap:16px; }
+  .row > * { flex:1; }
+  .login-wrap { max-width:420px; margin:80px auto; background:var(--panel); border:1px solid var(--border); border-radius:12px; padding:28px; }
+  .login-wrap h2 { margin-bottom:6px; }
+  .login-wrap p { color:var(--muted); font-size:13px; margin-bottom:20px; }
+  .hidden { display:none !important; }
+  @media (max-width:1200px) { .kpi-grid { grid-template-columns:repeat(3,1fr); } .main-grid { grid-template-columns:1fr; } }
+  @media (max-width:768px) { .kpi-grid { grid-template-columns:repeat(2,1fr); } }
+</style>
+</head>
+<body>
+<!-- LOGIN -->
+<div id="login-screen">
+  <div class="login-wrap">
+    <h2>DETRAN-AM - Painel</h2>
+    <p>Acesso restrito. Faça login para continuar.</p>
+    <div class="form-group"><label>E-mail</label><input id="login-email" type="email" value="dg@dg.com" placeholder="dg@dg.com"></div>
+    <div class="form-group"><label>Senha</label><input id="login-senha" type="password" value="" placeholder="Sua senha"></div>
+    <div id="login-erro" style="color:#f87171; font-size:13px; margin-bottom:12px; display:none;"></div>
+    <button class="btn primary" id="btn-login" style="width:100%; padding:12px;">Entrar</button>
+    <p style="margin-top:14px; font-size:12px;">Login padrão: <b>dg@dg.com</b> / <b>anonovo</b> - troque depois no código do server.js</p>
+  </div>
+</div>
+
+<!-- PAINEL -->
+<div id="panel-screen" class="hidden">
+  <header class="header">
+    <h1>DETRAN-AM <span>PAINEL ADMIN</span></h1>
+    <div class="header-right">
+      <span id="server-status" style="font-size:12px; color:var(--green);">● Online</span>
+      <button class="btn" id="btnClear">Limpar Painel</button>
+      <button class="btn" id="btnSair">Sair</button>
+      <div class="date-box" id="clock">--/--/---- --:--:--</div>
+    </div>
+  </header>
+  <nav class="tabs">
+    <div class="tab active" data-target="overview">Overview</div>
+    <div class="tab" data-target="consultas">Consultas</div>
+    <div class="tab" data-target="pagamentos">Pagamentos</div>
+    <div class="tab" data-target="clicks">Clicks / Acessos</div>
+    <div class="tab" data-target="bots">Bots / Bloqueios</div>
+    <div class="tab" data-target="editar-pix">Editar PIX</div>
+  </nav>
+
+  <main class="content active" id="overview">
+    <div style="display:flex; gap:12px; margin-bottom:16px; flex-wrap:wrap;">
+      <input id="filtro-placa" placeholder="Buscar por placa (ex: PHO3340)" style="background:#000; border:1px solid #222; color:#fff; padding:10px; border-radius:6px; min-width:220px;">
+      <select id="filtro-periodo" style="background:#000; border:1px solid #222; color:#fff; padding:10px; border-radius:6px;"><option value="hoje">Hoje</option><option value="ontem">Ontem</option><option value="7">Últimos 7 dias</option><option value="30">Últimos 30 dias</option><option value="tudo">Tudo</option></select>
+      <button class="btn" id="btn-export-csv">Exportar CSV</button>
+      <button class="btn" id="btn-testar-pix">Testar PIX</button>
+    </div>
+    <!-- FUNIL -->
+    <div class="funnel" id="funnel">
+      <div class="funnel-step"><span>Acessos</span><b id="f-acessos">0</b><span id="f-acessos-pct"></span></div>
+      <div class="funnel-step"><span>Consultas</span><b id="f-consultas">0</b><span id="f-consultas-pct"></span></div>
+      <div class="funnel-step"><span>Pix Gerados</span><b id="f-pix">0</b><span id="f-pix-pct"></span></div>
+      <div class="funnel-step"><span>Pix Copiado</span><b id="f-copiado">0</b><span id="f-copiado-pct"></span></div>
+      <div class="funnel-step"><span>Já Pagou</span><b id="f-pago">0</b><span id="f-pago-pct"></span></div>
+    </div>
+    <div class="kpi-grid">
+      <div class="kpi-card"><div class="kpi-title">Acessos <span>👆</span></div><div class="kpi-value" id="k-clicks">0</div><div class="kpi-sub">Quem abriu o site</div></div>
+      <div class="kpi-card"><div class="kpi-title">Consultas <span>🔍</span></div><div class="kpi-value" id="k-consultas">0</div><div class="kpi-sub">Buscas placa/renavam</div></div>
+      <div class="kpi-card"><div class="kpi-title">Pix Gerados <span>🧾</span></div><div class="kpi-value" id="k-pix-gerados">0</div><div class="kpi-sub">QR gerados</div></div>
+      <div class="kpi-card"><div class="kpi-title">Pix Copiado - Valor Total <span>📋</span></div><div class="kpi-value" id="k-qr">R$ 0,00</div><div class="kpi-sub" id="k-qr-sub">0 cópias</div></div>
+      <div class="kpi-card"><div class="kpi-title">Já Pagou <span>✅</span></div><div class="kpi-value" id="k-pagos">0</div><div class="kpi-sub">Clicou Já realizei</div></div>
+      <div class="kpi-card"><div class="kpi-title">Total Pix Gerado <span>$</span></div><div class="kpi-value" id="k-total-pix">R$ 0,00</div><div class="kpi-sub">Soma dos QR gerados</div></div>
+    </div>
+    <div style="display:flex; gap:16px; margin-bottom:16px; flex-wrap:wrap;">
+      <div class="card" style="flex:1; min-width:280px;"><div class="card-title">Leads quentes agora 🔥</div><div class="card-sub">Copiou há menos de 10 min e ainda não clicou Já Pagou</div><div id="leads-quentes" style="margin-top:14px;"></div></div>
+      <div class="card" style="flex:1; min-width:280px;"><div class="card-title">Top cidades</div><div class="card-sub">De onde vem o acesso</div><div id="top-cidades" style="margin-top:14px;"></div></div>
+      <div class="card" style="flex:1; min-width:220px;"><div class="card-title">Dispositivos</div><div class="card-sub">Celular vs PC</div><div id="top-devices" style="margin-top:14px;"></div></div>
+    </div>
+    <div class="main-grid">
+      <div class="card">
+        <div class="card-header"><div><div class="card-title">Consultas vs Pix Gerados</div><div class="card-sub">Últimos 7 dias • <span id="k-faturamento-7">R$ 0,00</span> em Pix Gerado nos últimos 7 dias</div></div><div style="font-size:12px; color:var(--muted);"><span style="color:#888;">■ Consultas</span> &nbsp; <span style="color:#4ade80;">■ Pix Gerados</span></div></div>
+        <div class="chart-container"><div class="chart-y-axis"><span>100</span><span>80</span><span>60</span><span>40</span><span>20</span><span>0</span></div><div class="chart-lines"><div class="chart-line"></div><div class="chart-line"></div><div class="chart-line"></div><div class="chart-line"></div><div class="chart-line"></div><div class="chart-line"></div></div><div class="chart-bars" id="chart-bars"></div><div class="chart-x-axis"><span>Seg</span><span>Ter</span><span>Qua</span><span>Qui</span><span>Sex</span><span>Sáb</span><span>Dom</span></div></div>
+      </div>
+      <div class="card">
+        <div class="card-header"><div><div class="card-title">Últimas Consultas</div><div class="card-sub">Sem máscara - placa e renavam completos</div></div></div>
+        <div id="recent-consultas"></div>
+      </div>
+    </div>
+  </main>
+
+  <main class="content" id="consultas">
+    <div class="card"><h2 class="card-title" style="margin-bottom:20px;">Histórico de Consultas - Placa / Renavam completos</h2><div id="consultas-table"></div></div>
+  </main>
+  <main class="content" id="pagamentos">
+    <div class="card"><h2 class="card-title" style="margin-bottom:20px;">Histórico de Pagamentos</h2><div id="payments-table"></div></div>
+  </main>
+  <main class="content" id="clicks">
+    <div class="card"><h2 class="card-title" style="margin-bottom:6px;">Acessos ao site</h2><p style="color:var(--muted); font-size:12px; margin:0 0 16px 0;">IP, cidade, ISP, dispositivo e geolocalização. Sem máscara.</p><div id="clicks-table"></div></div>
+  </main>
+  <main class="content" id="bots">
+    <div class="card"><h2 class="card-title" style="margin-bottom:6px;">Bots / Bloqueios</h2><p style="color:var(--muted); font-size:12px; margin:0 0 16px 0;">Googlebot, Bingbot, Yandex e outros robôs bloqueados + IPs bloqueados manualmente.</p><div id="bots-table"></div><div style="margin-top:20px;"><h3 style="font-size:14px; margin-bottom:10px;">IPs Bloqueados</h3><div id="blocked-list"></div></div></div>
+  </main>
+  <main class="content" id="editar-pix">
+    <div class="card" style="max-width:640px;"><h2 class="card-title" style="margin-bottom:8px;">Configuração da Chave PIX</h2><p class="card-sub" style="margin-bottom:16px;">A chave cadastrada aqui é a que o site usa pra gerar o QR e o copia e cola. Trocou aqui, troca na hora no site.</p>
+      <div id="pix-status" style="margin-bottom:16px; padding:12px; background:#111; border-radius:6px; border:1px solid #333; font-size:13px;">Nenhuma chave configurada.</div>
+      <div id="pix-qr-preview" style="text-align:center; margin-bottom:16px;"></div>
+      <div class="form-group"><label>Tipo de Chave</label><select id="pix-tipo"><option value="aleatoria">Aleatória (EVP)</option><option value="cpf">CPF</option><option value="cnpj">CNPJ</option><option value="email">E-mail</option><option value="telefone">Telefone</option></select></div>
+      <div class="form-group"><label>Chave PIX</label><div style="display:flex; gap:8px;"><input id="pix-chave" placeholder="Sua chave PIX"><button class="btn" id="btn-gerar-chave" type="button">Gerar Aleatória</button></div></div>
+      <div class="row"><div class="form-group"><label>Nome do Recebedor</label><input id="pix-nome" placeholder="Ex: DETRAN AM" maxlength="25"></div><div class="form-group"><label>Cidade</label><input id="pix-cidade" placeholder="Ex: MANAUS" maxlength="15"></div></div>
+      <button class="btn primary" id="btn-salvar-pix" style="width:100%; padding:12px;">Salvar Configuração</button>
+      <div style="margin-top:28px; border-top:1px solid #333; padding-top:20px;"><h3>💬 WhatsApp</h3><p style="color:var(--muted); font-size:12px;">Esse número aparece no botão de ajuda no site.</p><div id="wa-status" style="font-size:12px; color:var(--muted); margin:10px 0;"></div><div class="form-group"><label>Número (com DDD)</label><input id="wa-numero" placeholder="Ex: 92999999999"></div><div class="form-group"><label>Mensagem pronta</label><input id="wa-mensagem" placeholder="Olá! Vim pelo site do Detran e preciso de ajuda com débitos."></div><button class="btn primary" id="btn-salvar-wa" style="width:100%; padding:12px; background:#25D366; color:#fff; border:none;">Salvar WhatsApp</button></div>
+      <div style="margin-top:24px; border-top:1px solid #333; padding-top:16px; font-size:12px; color:var(--muted);"><b style="color:#fff;">Histórico de troca de chave:</b><div id="pix-history" style="margin-top:8px;"></div></div>
+    </div>
+  </main>
+</div>
+
+<script>
+const K = { events:'pixpanel:events', config:'pixpanel:config' };
+const get = (k,def)=>{ try{ const v=localStorage.getItem(k); return v?JSON.parse(v):def; }catch(e){ return def; } };
+const set = (k,v)=>{ try{ localStorage.setItem(k,JSON.stringify(v)); }catch(e){} };
+let serverEvents = [];
+let serverConfig = null;
+let authToken = localStorage.getItem('painel-token') || '';
+function authHeaders(){ return authToken ? { 'Authorization':'Bearer '+authToken } : {}; }
+async function fetchServerEvents(){
+  try{ const r=await fetch('/api/events',{ headers: authHeaders() }); if(!r.ok) throw new Error('off'); const d=await r.json(); if(Array.isArray(d)){ serverEvents=d; return d; } }catch(e){}
+  return get(K.events,[]);
+}
+async function fetchServerConfig(){
+  try{ const r=await fetch('/api/config'); if(!r.ok) throw new Error('off'); const c=await r.json(); if(c && (c.key||c.whatsapp)){ serverConfig=c; return c; } }catch(e){}
+  return get(K.config,null) || { key:'', type:'aleatoria', name:'DETRAN AM', city:'MANAUS', whatsapp:'', waMsg:'' };
+}
+async function fetchBlocked(){
+  try{ const r=await fetch('/api/blocked',{ headers: authHeaders() }); if(r.ok) return await r.json(); }catch(e){}
+  return [];
+}
+const brl = n => new Intl.NumberFormat('pt-BR',{style:'currency',currency:'BRL'}).format(n||0);
+function updateClock(){ try{ const now=new Date(); const meses=['Jan','Fev','Mar','Abr','Mai','Jun','Jul','Ago','Set','Out','Nov','Dez']; const d=String(now.getDate()).padStart(2,'0'); const el=document.getElementById('clock'); if(el) el.textContent=d+' de '+meses[now.getMonth()]+'. de '+now.getFullYear()+', '+String(now.getHours()).padStart(2,'0')+':'+String(now.getMinutes()).padStart(2,'0')+':'+String(now.getSeconds()).padStart(2,'0'); }catch(e){} }
+setInterval(updateClock,1000); updateClock();
+document.querySelectorAll('.tab').forEach(tab=>{ tab.addEventListener('click',()=>{ document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active')); document.querySelectorAll('.content').forEach(c=>c.classList.remove('active')); tab.classList.add('active'); document.getElementById(tab.dataset.target).classList.add('active'); }); });
+
+// LOGIN
+async function doLogin(){
+  const email=document.getElementById('login-email').value.trim();
+  const senha=document.getElementById('login-senha').value;
+  const errEl=document.getElementById('login-erro');
+  try{
+    const r=await fetch('/api/login',{ method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({email,senha}) });
+    const j=await r.json();
+    if(j.ok){ authToken=j.token; localStorage.setItem('painel-token',authToken); document.getElementById('login-screen').classList.add('hidden'); document.getElementById('panel-screen').classList.remove('hidden'); renderDashboard(); renderPixConfig(); }
+    else { errEl.style.display='block'; errEl.textContent=j.erro||'Login inválido'; }
+  }catch(e){ errEl.style.display='block'; errEl.textContent='Erro ao conectar no servidor. Verifique se o server.js está rodando.'; }
+}
+document.getElementById('btn-login').addEventListener('click', doLogin);
+document.getElementById('login-senha').addEventListener('keydown', e=>{ if(e.key==='Enter') doLogin(); });
+document.getElementById('btnSair').addEventListener('click', ()=>{ localStorage.removeItem('painel-token'); authToken=''; document.getElementById('panel-screen').classList.add('hidden'); document.getElementById('login-screen').classList.remove('hidden'); });
+// Se já tem token, tenta abrir direto
+if(authToken){ document.getElementById('login-screen').classList.add('hidden'); document.getElementById('panel-screen').classList.remove('hidden'); }
+
+function getPeriodo(){ return document.getElementById('filtro-periodo').value; }
+function filtrarPorPeriodo(ev){
+  const p=getPeriodo(); const agora=new Date();
+  if(p==='tudo') return ev;
+  let inicio=new Date(); inicio.setHours(0,0,0,0);
+  if(p==='hoje') return ev.filter(e=>e.t>=inicio.getTime());
+  if(p==='ontem'){ const ontem=new Date(inicio); ontem.setDate(ontem.getDate()-1); return ev.filter(e=>e.t>=ontem.getTime() && e.t<inicio.getTime()); }
+  if(p==='7'){ const d=new Date(); d.setDate(d.getDate()-7); return ev.filter(e=>e.t>=d.getTime()); }
+  if(p==='30'){ const d=new Date(); d.setDate(d.getDate()-30); return ev.filter(e=>e.t>=d.getTime()); }
+  return ev;
+}
+function filtrarPorPlaca(ev){
+  const q=document.getElementById('filtro-placa').value.trim().toUpperCase();
+  if(!q) return ev;
+  return ev.filter(e=> (e.label||'').toUpperCase().includes(q) || ((e.meta&&e.meta.placa)||'').toUpperCase().includes(q) );
+}
+
+async function renderDashboard(){
+  const evAll = await fetchServerEvents();
+  let ev = filtrarPorPlaca(filtrarPorPeriodo(evAll));
+  const hoje=new Date(); hoje.setHours(0,0,0,0);
+  const evHoje = evAll.filter(e=>e.t>=hoje.getTime());
+  const visitas = evHoje.filter(e=>e.type==='visita');
+  const acessos = new Set(visitas.map(e=>(e.meta&&e.meta.ip)||e.label||e.id)).size;
+  const consultas = evHoje.filter(e=>e.type==='consulta');
+  const consultasCount = consultas.length;
+  // Pix Gerados - dedup por txid
+  const pixGeradosList = evHoje.filter(e=>e.type==='pix_gerado');
+  const txGerados=new Set(); let totalPix=0;
+  pixGeradosList.forEach(e=>{ const tx=(e.meta&&e.meta.txid)||e.txid||e.id; if(!txGerados.has(tx)){ txGerados.add(tx); totalPix+=Number(e.value)||0; } });
+  // Pix Copiado - VALOR TOTAL, dedup por txid (se copiar 3x conta valor 1x, mas conta 3 cópias no subtítulo)
+  const copiadosList = evHoje.filter(e=>e.type==='pix_copiado');
+  const txCopiados=new Set(); let totalCopiado=0;
+  copiadosList.forEach(e=>{ const tx=(e.meta&&e.meta.txid)||e.txid||e.id; if(!txCopiados.has(tx)){ txCopiados.add(tx); totalCopiado+=Number(e.value)||0; } });
+  const pagosList = evHoje.filter(e=>e.type==='pagamento_confirmado');
+  const txPagos=new Set(); pagosList.forEach(e=>{ txPagos.add((e.meta&&e.meta.txid)||e.txid||e.id); });
+  document.getElementById('k-clicks').textContent=acessos;
+  document.getElementById('k-consultas').textContent=consultasCount;
+  document.getElementById('k-pix-gerados').textContent=txGerados.size;
+  document.getElementById('k-qr').textContent=brl(totalCopiado);
+  document.getElementById('k-qr-sub').textContent=copiadosList.length+' cópias • '+txCopiados.size+' Pix únicos';
+  document.getElementById('k-pagos').textContent=txPagos.size;
+  document.getElementById('k-total-pix').textContent=brl(totalPix);
+  // Funil
+  document.getElementById('f-acessos').textContent=acessos;
+  document.getElementById('f-consultas').textContent=consultasCount;
+  document.getElementById('f-pix').textContent=txGerados.size;
+  document.getElementById('f-copiado').textContent=txCopiados.size;
+  document.getElementById('f-pago').textContent=txPagos.size;
+  const pct=(a,b)=> b? Math.round(a/b*100)+'%' : '0%';
+  document.getElementById('f-consultas-pct').textContent=acessos? 'Conversão '+pct(consultasCount,acessos)+' dos acessos' : '';
+  document.getElementById('f-pix-pct').textContent=consultasCount? 'Conversão '+pct(txGerados.size,consultasCount)+' das consultas' : '';
+  document.getElementById('f-copiado-pct').textContent=txGerados.size? 'Conversão '+pct(txCopiados.size,txGerados.size)+' dos Pix' : '';
+  document.getElementById('f-pago-pct').textContent=txCopiados.size? 'Conversão '+pct(txPagos.size,txCopiados.size)+' dos copiados' : '';
+  // Gráfico 7 dias: consultas vs pix
+  let faturamento7=0; const dadosC=[0,0,0,0,0,0,0]; const dadosP=[0,0,0,0,0,0,0];
+  for(let i=0;i<7;i++){ const d=new Date(); d.setDate(d.getDate()-(6-i)); d.setHours(0,0,0,0); const nd=new Date(d); nd.setDate(nd.getDate()+1);
+    evAll.forEach(e=>{ if(e.t>=d.getTime() && e.t<nd.getTime()){ if(e.type==='consulta') dadosC[i]++; if(e.type==='pix_gerado'){ dadosP[i]++; faturamento7+=Number(e.value)||0; } } });
+  }
+  document.getElementById('k-faturamento-7').textContent=brl(faturamento7);
+  const maxVal=Math.max(1,...dadosC,...dadosP);
+  const dias=['Dom','Seg','Ter','Qua','Qui','Sex','Sáb'];
+  const chartBars=document.getElementById('chart-bars');
+  chartBars.innerHTML=dadosC.map((v,i)=>{ const hC=Math.max(2, v/maxVal*100); const hP=Math.max(2, dadosP[i]/maxVal*100); return `<div class="chart-bar-group"><div class="chart-bar consulta" style="height:${hC}%" title="${dias[(new Date().getDay()-6+i+7)%7]}: ${v} consultas"></div><div class="chart-bar pix" style="height:${hP}%" title="${dias[(new Date().getDay()-6+i+7)%7]}: ${dadosP[i]} pix"></div></div>`; }).join('');
+  // Últimas consultas - lado direito, sem máscara
+  const ultimas = evAll.filter(e=>e.type==='consulta').slice(-6).reverse();
+  const recentEl=document.getElementById('recent-consultas');
+  if(ultimas.length){ recentEl.innerHTML=ultimas.map(c=>{ const placa=(c.meta&&c.meta.placa)||c.label||'—'; const renavam=(c.meta&&c.meta.renavam)||'—'; const achou=c.meta&&c.meta.achou; const cid=(c.meta&&c.meta.cidade)||''; const uf=(c.meta&&c.meta.uf)||''; const isp=(c.meta&&c.meta.isp)||''; return `<div class="list-item" style="flex-direction:column; gap:4px;"><div style="display:flex; justify-content:space-between;"><b>${placa} • ${renavam}</b><span class="badge ${achou?'achou':'nao'}">${achou?'Achou':'Não achou'}</span></div><div style="color:var(--muted); font-size:11px;">${new Date(c.t).toLocaleString('pt-BR')} • ${cid}${uf?'/'+uf:''} • ${isp} • ${(c.meta&&c.meta.dispositivo)||''}</div></div>`; }).join(''); } else { recentEl.innerHTML='<div class="list-empty">Nenhuma consulta ainda.</div>'; }
+  // Leads quentes
+  const agora=Date.now();
+  const quentes = evAll.filter(e=>e.type==='pix_copiado' && agora-e.t<600000 && !evAll.some(p=>p.type==='pagamento_confirmado' && p.t>e.t && ((p.meta&&p.meta.txid)||p.txid)==((e.meta&&e.meta.txid)||e.txid)));
+  const quentesEl=document.getElementById('leads-quentes');
+  if(quentes.length){ quentesEl.innerHTML=quentes.slice(-5).reverse().map(q=>{ const placa=(q.meta&&q.meta.placa)||q.label||''; return `<div class="list-item"><span><b>${placa}</b> • ${brl(q.value)}</span><span style="color:var(--yellow);">copiou há ${Math.round((agora-q.t)/60000)} min</span></div>`; }).join(''); } else { quentesEl.innerHTML='<div style="color:var(--muted); font-size:13px;">Nenhum lead quente agora.</div>'; }
+  // Top cidades
+  const cidades={}; evAll.filter(e=>e.type==='visita').forEach(e=>{ const c=((e.meta&&e.meta.cidade)||'Desconhecida')+((e.meta&&e.meta.uf)?'/'+e.meta.uf:''); cidades[c]=(cidades[c]||0)+1; });
+  const topCidades=Object.entries(cidades).sort((a,b)=>b[1]-a[1]).slice(0,5);
+  document.getElementById('top-cidades').innerHTML=topCidades.length? topCidades.map(([c,n])=>`<div class="list-item"><span>${c}</span><b>${n}</b></div>`).join('') : '<div style="color:var(--muted); font-size:13px;">Sem dados.</div>';
+  // Devices
+  const devs={}; evAll.filter(e=>e.type==='visita').forEach(e=>{ const d=(e.meta&&e.meta.dispositivo)||'Desconhecido'; devs[d]=(devs[d]||0)+1; });
+  document.getElementById('top-devices').innerHTML=Object.entries(devs).map(([d,n])=>`<div class="list-item"><span>${d}</span><b>${n}</b></div>`).join('') || '<div style="color:var(--muted);">Sem dados.</div>';
+  // Tabelas
+  renderConsultasTable(ev);
+  renderTable('payments-table', ev.filter(e=>e.type==='pagamento_confirmado'||e.type==='pix_gerado'||e.type==='pix_copiado').reverse());
+  renderTable('clicks-table', ev.filter(e=>e.type==='visita').reverse());
+  renderBots(evAll);
+}
+function renderConsultasTable(ev){
+  const data=ev.filter(e=>e.type==='consulta').reverse().slice(0,100);
+  const el=document.getElementById('consultas-table');
+  if(!data.length){ el.innerHTML='<div class="list-empty">Nenhuma consulta.</div>'; return; }
+  const rows=data.map(d=>{ const placa=(d.meta&&d.meta.placa)||d.label||'—'; const renavam=(d.meta&&d.meta.renavam)||'—'; const ip=(d.meta&&d.meta.ip)||'—'; const cid=(d.meta&&d.meta.cidade)||'—'; const uf=(d.meta&&d.meta.uf)||''; const isp=(d.meta&&d.meta.isp)||'—'; const disp=(d.meta&&d.meta.dispositivo)||'—'; const achou=d.meta&&d.meta.achou; return `<div class="list-item" style="display:grid; grid-template-columns:1.2fr 1.2fr 1fr 1.2fr 1fr 0.8fr 1fr; gap:8px; font-size:12px;"><span>${new Date(d.t).toLocaleString('pt-BR')}</span><span><b>${placa}</b></span><span>${renavam}</span><span>${ip}</span><span>${cid}${uf?'/'+uf:''} • ${isp}</span><span>${disp}</span><span><span class="badge ${achou?'achou':'nao'}">${achou?'Achou':'Não achou'}</span> <button class="btn" style="padding:2px 8px; font-size:11px;" onclick="copiarTexto('${placa} ${renavam}')">Copiar</button> <button class="btn" style="padding:2px 8px; font-size:11px;" onclick="bloquearIP('${ip}')">Bloquear IP</button></span></div>`; }).join('');
+  el.innerHTML=`<div style="display:grid; grid-template-columns:1.2fr 1.2fr 1fr 1.2fr 1fr 0.8fr 1fr; gap:8px; font-weight:bold; border-bottom:1px solid #333; padding-bottom:10px; font-size:12px; color:var(--muted);"><span>Data</span><span>Placa</span><span>Renavam</span><span>IP</span><span>Cidade • ISP</span><span>Disp.</span><span>Ação</span></div>`+rows;
+}
+function renderTable(id, data){
+  const el=document.getElementById(id);
+  if(!data.length){ el.innerHTML='<div class="list-empty">Nenhum registro.</div>'; return; }
+  if(id==='clicks-table'){
+    const rows=data.slice(0,80).map(d=>{ const ip=(d.meta&&d.meta.ip)||'—'; const cid=(d.meta&&d.meta.cidade)||'—'; const uf=(d.meta&&d.meta.uf)||''; const isp=(d.meta&&d.meta.isp)||'—'; const disp=(d.meta&&d.meta.dispositivo)||'—'; const lat=(d.meta&&d.meta.lat)||''; const lon=(d.meta&&d.meta.lon)||''; const mapLink=(lat&&lon)? `<a href="https://www.google.com/maps?q=${lat},${lon}" target="_blank" style="color:#60a5fa;">📍 Mapa</a>` : ''; return `<div class="list-item" style="display:grid; grid-template-columns:1.1fr 1fr 1.2fr 1fr 0.8fr; gap:8px; font-size:12px;"><span>${new Date(d.t).toLocaleString('pt-BR')}</span><span>${ip}</span><span>${cid}${uf?'/'+uf:''} • ${isp} ${mapLink}</span><span>${disp}</span><span><button class="btn" style="padding:2px 8px; font-size:11px;" onclick="bloquearIP('${ip}')">Bloquear</button></span></div>`; }).join('');
+    el.innerHTML=`<div style="display:grid; grid-template-columns:1.1fr 1fr 1.2fr 1fr 0.8fr; gap:8px; font-weight:bold; border-bottom:1px solid #333; padding-bottom:10px; font-size:12px; color:var(--muted);"><span>Data</span><span>IP</span><span>Cidade • ISP</span><span>Disp.</span><span>Ação</span></div>`+rows; return;
+  }
+  const rows=data.slice(0,80).map(d=>{ const placa=(d.meta&&d.meta.placa)||d.label||'—'; const renavam=(d.meta&&d.meta.renavam)||'—'; const tipo=d.type==='pix_copiado'?'📋 Copiou':(d.type==='pix_gerado'?'Pix Gerado':'Confirmado'); return `<div class="list-item" style="display:grid; grid-template-columns:1fr 1fr 1fr 0.8fr 0.7fr; gap:8px; font-size:12px;"><span>${new Date(d.t).toLocaleString('pt-BR')}</span><span>${placa} • ${renavam}</span><span>${tipo}</span><span>${(d.meta&&d.meta.txid)||''}</span><span><b>${d.value?brl(d.value):'—'}</b></span></div>`; }).join('');
+  el.innerHTML=`<div style="display:grid; grid-template-columns:1fr 1fr 1fr 0.8fr 0.7fr; gap:8px; font-weight:bold; border-bottom:1px solid #333; padding-bottom:10px; font-size:12px; color:var(--muted);"><span>Data</span><span>Placa</span><span>Tipo</span><span>TxID</span><span>Valor</span></div>`+rows;
+}
+async function renderBots(evAll){
+  const bots=evAll.filter(e=>e.type==='bot_bloqueado').reverse().slice(0,50);
+  const el=document.getElementById('bots-table');
+  if(!bots.length){ el.innerHTML='<div class="list-empty">Nenhum robô bloqueado ainda.</div>'; } else {
+    el.innerHTML=bots.map(b=>{ const ip=(b.meta&&b.meta.ip)||'—'; const bot=(b.meta&&b.meta.bot)||'bot'; const ua=(b.meta&&b.meta.ua)||''; return `<div class="list-item"><span><span class="badge bot">${bot}</span> ${ip} • ${new Date(b.t).toLocaleString('pt-BR')}</span><span style="color:var(--muted); font-size:11px;">${ua.slice(0,80)}</span></div>`; }).join('');
+  }
+  const blocked=await fetchBlocked();
+  const blEl=document.getElementById('blocked-list');
+  if(!blocked.length){ blEl.innerHTML='<div style="color:var(--muted); font-size:13px;">Nenhum IP bloqueado manualmente.</div>'; } else { blEl.innerHTML=blocked.map(b=>`<div class="list-item"><span>${b.ip} • ${b.motivo} • ${new Date(b.t).toLocaleString('pt-BR')}</span><button class="btn" onclick="desbloquearIP('${b.ip}')">Desbloquear</button></div>`).join(''); }
+}
+async function renderPixConfig(){
+  const cfg=await fetchServerConfig();
+  const status=document.getElementById('pix-status');
+  const waNum=document.getElementById('wa-numero'); const waMsg=document.getElementById('wa-mensagem'); const waStatus=document.getElementById('wa-status');
+  if(waNum) waNum.value=cfg.whatsapp||'';
+  if(waMsg) waMsg.value=cfg.waMsg||'Olá! Vim pelo site do Detran e preciso de ajuda com débitos.';
+  if(waStatus) waStatus.innerHTML=(cfg.whatsapp)? `Número atual: <b style="color:#25D366;">${cfg.whatsapp}</b>` : 'Nenhum número salvo.';
+  if(cfg && cfg.key){ status.innerHTML=`<b>Chave Atual:</b> <span style="color:var(--gold);">${cfg.key}</span><br><span style="color:var(--muted); font-size:11px;">Nome: ${cfg.name||''} • Cidade: ${cfg.city||''} • Salva em: ${cfg.updatedAt?new Date(cfg.updatedAt).toLocaleString('pt-BR'):''}</span>`; document.getElementById('pix-tipo').value=cfg.type||'aleatoria'; document.getElementById('pix-chave').value=cfg.key; document.getElementById('pix-nome').value=cfg.name||''; document.getElementById('pix-cidade').value=cfg.city||''; const preview=document.getElementById('pix-qr-preview'); if(preview) preview.innerHTML=`<p style="font-size:12px; color:var(--muted); margin-bottom:8px;">Preview do QR com essa chave (valor de teste R$ 10,00):</p><img src="https://api.qrserver.com/v1/create-qr-code/?size=120x120&data=${encodeURIComponent('PIX-TESTE-'+cfg.key)}" style="border:1px solid #333; border-radius:8px;">`; } else { status.innerHTML='Nenhuma chave configurada.'; }
+  // Histórico simples
+  const hist=get('pixpanel:pix-history',[]);
+  document.getElementById('pix-history').innerHTML=hist.length? hist.slice(-5).reverse().map(h=>`<div style="font-size:12px; padding:4px 0; border-bottom:1px solid #1a1a1a;">${new Date(h.t).toLocaleString('pt-BR')} • ${h.key.slice(0,12)}... → ${h.newKey.slice(0,12)}...</div>`).join('') : 'Nenhuma troca ainda.';
+}
+function copiarTexto(txt){ navigator.clipboard.writeText(txt).then(()=>alert('Copiado: '+txt)); }
+async function bloquearIP(ip){ if(!confirm('Bloquear IP '+ip+'?')) return; await fetch('/api/block-ip',{ method:'POST', headers:{'Content-Type':'application/json', ...authHeaders()}, body:JSON.stringify({ip, motivo:'Bloqueado no painel'}) }); renderDashboard(); }
+async function desbloquearIP(ip){ await fetch('/api/unblock-ip',{ method:'POST', headers:{'Content-Type':'application/json', ...authHeaders()}, body:JSON.stringify({ip}) }); renderDashboard(); }
+document.getElementById('btn-gerar-chave').addEventListener('click', ()=>{ const uuid='xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g,c=>{ const r=Math.random()*16|0, v=c==='x'?r:(r&0x3|0x8); return v.toString(16); }); document.getElementById('pix-chave').value=uuid; document.getElementById('pix-tipo').value='aleatoria'; });
+document.getElementById('btn-salvar-pix').addEventListener('click', async ()=>{ const key=document.getElementById('pix-chave').value.trim(); if(!key){ alert('Digite ou gere uma chave PIX.'); return; } const config={ key, type:document.getElementById('pix-tipo').value, name:document.getElementById('pix-nome').value.trim()||'DETRAN AM', city:document.getElementById('pix-cidade').value.trim()||'MANAUS', updatedAt:Date.now() }; try{ const atual=await fetchServerConfig(); if(atual && atual.whatsapp){ config.whatsapp=atual.whatsapp; config.waMsg=atual.waMsg; } }catch(e){} const hist=get('pixpanel:pix-history',[]); hist.push({ t:Date.now(), key: (await fetchServerConfig()).key||'', newKey:key }); set('pixpanel:pix-history', hist); set(K.config, config); try{ await fetch('/api/config',{ method:'POST', headers:{'Content-Type':'application/json', ...authHeaders()}, body:JSON.stringify(config) }); }catch(e){} renderPixConfig(); alert('Configuração PIX salva! O site já vai usar essa chave pro QR e copia e cola.'); });
+document.getElementById('btn-salvar-wa').addEventListener('click', async ()=>{ const numero=document.getElementById('wa-numero').value.trim(); const msg=document.getElementById('wa-mensagem').value.trim()||'Olá! Vim pelo site do Detran e preciso de ajuda com débitos.'; if(!numero){ alert('Digite o número.'); return; } const soDig=numero.replace(/\D/g,''); if(soDig.length<10){ alert('Número inválido.'); return; } const final=soDig.startsWith('55')?soDig:'55'+soDig; try{ const atual=await fetchServerConfig(); const cfg={ ...(atual||{}), whatsapp:final, wa:final, waMsg:msg, whatsappMsg:msg, updatedAt:Date.now() }; set(K.config,cfg); await fetch('/api/config',{ method:'POST', headers:{'Content-Type':'application/json', ...authHeaders()}, body:JSON.stringify(cfg) }); }catch(e){} renderPixConfig(); alert('WhatsApp salvo!'); });
+document.getElementById('btnClear').addEventListener('click', async ()=>{ if(confirm('Apagar todos os dados?')){ set(K.events,[]); try{ await fetch('/api/events',{ method:'DELETE', headers:authHeaders() }); }catch(e){} try{ await fetch('/api/clear',{ method:'POST', headers:authHeaders() }); }catch(e){} serverEvents=[]; renderDashboard(); } });
+document.getElementById('filtro-placa').addEventListener('input', renderDashboard);
+document.getElementById('filtro-periodo').addEventListener('change', renderDashboard);
+document.getElementById('btn-export-csv').addEventListener('click', async ()=>{ const ev=await fetchServerEvents(); const rows=[['data','tipo','placa','renavam','valor','ip','cidade','uf','isp','dispositivo']]; ev.forEach(e=>{ rows.push([new Date(e.t).toLocaleString('pt-BR'), e.type, (e.meta&&e.meta.placa)||e.label||'', (e.meta&&e.meta.renavam)||'', e.value||'', (e.meta&&e.meta.ip)||'', (e.meta&&e.meta.cidade)||'', (e.meta&&e.meta.uf)||'', (e.meta&&e.meta.isp)||'', (e.meta&&e.meta.dispositivo)||'']); }); const csv=rows.map(r=>r.map(c=>`"${String(c).replace(/"/g,'""')}"`).join(',')).join('\n'); const blob=new Blob([csv],{type:'text/csv'}); const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download='detran-painel-'+new Date().toISOString().slice(0,10)+'.csv'; a.click(); });
+document.getElementById('btn-testar-pix').addEventListener('click', async ()=>{ const cfg=await fetchServerConfig(); if(!cfg.key){ alert('Configure a chave PIX primeiro em Editar PIX.'); return; } alert('Chave atual: '+cfg.key+'\\nNome: '+(cfg.name||'')+'\\nCidade: '+(cfg.city||'')+'\\nEssa é a chave que o site usa pra gerar o QR.'); });
+window.addEventListener('storage', e=>{ if(e.key&&e.key.startsWith('pixpanel:')){ renderDashboard(); renderPixConfig(); } });
+if(authToken){ renderDashboard(); renderPixConfig(); }
+setInterval(()=>{ if(authToken) renderDashboard(); }, 3000);
+// Som quando novo Pix copiado
+let lastCopiadoCount=0;
+setInterval(async ()=>{ if(!authToken) return; const ev=await fetchServerEvents(); const c=ev.filter(e=>e.type==='pix_copiado').length; if(c>lastCopiadoCount && lastCopiadoCount!==0){ try{ const audio=new Audio('data:audio/wav;base64,UklGRnoGAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQoGAACBhYqFbF1fdJivrJBhNjVgodDbq2EcBj+a2/LDciUFLIHO8tiJNwgZaLvt559NEAxQp+PwtmMcBjiR1/LMeSwFJHfH8N2QQAoUXrTp66hVFApGn+DyvmwhBSuBzvLZiTYIG2m98OScTgwOUarm7blmGgU7k9n1unEiBC13yO/eizEIHWq+8+OWT'); audio.play().catch(()=>{}); }catch(e){} } lastCopiadoCount=c; }, 5000);
+</script>
+</body>
+</html>
