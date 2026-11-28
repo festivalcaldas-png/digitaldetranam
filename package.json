@@ -1,4 +1,10 @@
 {
+  "name": "digitaldetranam",
+  "version": "1.0.0",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
   "dependencies": {
     "@sparticuz/chromium-min": "^158.0.0",
     "axios": "^1.21.1",
