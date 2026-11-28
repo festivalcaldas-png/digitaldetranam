@@ -3,8 +3,15 @@ import puppeteer from 'puppeteer-core';
 import chromium from '@sparticuz/chromium-min';
 import * as cheerio from 'cheerio';
 import cors from 'cors';
+import path from 'path';
+import { fileURLToPath } from 'url';
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
 
 const app = express();
+// Serve o frontend (index.html) direto pelo domínio do Railway
+app.use(express.static(__dirname));
 app.use(cors());
 app.use(express.json());
 
@@ -26,6 +33,10 @@ async function getBrowser() {
     }
     return browser;
 }
+
+app.get('/', (req, res) => {
+    res.sendFile(path.join(__dirname, 'index.html'));
+});
 
 app.post('/api/consultar-rapida', async (req, res) => {
     const { placa, renavam } = req.body;
