@@ -1,0 +1,591 @@
+<!DOCTYPE html>
+<!-- VERSAO LIMPA - APENAS VISUAL - SEM LIGACOES EXTERNAS -->
+<html><head><meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
+        
+        
+        <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
+        <meta name="description" content="">
+        <meta name="author" content="">
+
+        <meta http-equiv="X-UA-Compatible" content="IE=edge">
+        <meta name="viewport" content="initial-scale=1.0, user-scalable=no">
+        <meta name="description" content="Departamento de Trânsito do Amazonas-AM">
+        <meta name="keywords" content="DETRAN,AMAZONAS,AM,DEPARTAMENTO DE TRANSITO">
+        <meta name="author" content="Search Tecnologia">
+        <meta property="og:type" content="website">
+        <meta property="og:locale" content="pt_BR">
+        <meta property="og:site_name" content="DETRAN-AM"> 
+        
+        <meta property="og:image" content="../../images/logo-detran-am.png">
+        <meta property="og:title" content="Detran-AM">
+        <meta property="og:description" content="Departamento de Trânsito do Amazonas-AM">
+
+        <title>Detran Digital - Detran-AM</title>
+
+        <link href="./index_files/bootstrap.css" rel="stylesheet">
+        <link href="./index_files/style-main.css" rel="stylesheet">
+        <link href="./index_files/habilitacao.css" rel="stylesheet">
+        <link href="./index_files/consulta_cfcs_credenciadas.css" rel="stylesheet">
+        <link href="./index_files/marcar_reteste_teorico.css" rel="stylesheet">
+        <link href="./index_files/cnh_definitiva.css" rel="stylesheet">
+        <link href="./index_files/segunda_via_cnh.css" rel="stylesheet">
+        <link rel="stylesheet" href="./index_files/jquery-ui.theme.css">
+        <link rel="stylesheet" href="./index_files/jquery-ui.css" type="text/css">
+        <link rel="stylesheet" href="./index_files/all.css">
+        <link rel="stylesheet" href="./index_files/contrast.css">
+        <link href="./index_files/chota.min.css" rel="stylesheet">
+        <link rel="stylesheet" href="./index_files/estilo.css">
+        
+        <style>
+          button.botao{ font-size: 1em; }
+          
+          /* Barra flutuante de pagamento */
+          #payment-bar {
+            position: fixed; bottom: 0; left: 0; right: 0; 
+            background: #fff; padding: 15px; 
+            box-shadow: 0 -4px 10px rgba(0,0,0,0.1); 
+            display: none; z-index: 1040;
+            border-top: 2px solid #3b4f65;
+          }
+          
+          /* Ajustes do Modal Pix - HEADER CORRIGIDO */
+          .modal-header-custom {
+            background-color: #3b4f65;
+            color: white;
+            border-bottom: none;
+            display: flex !important;
+            align-items: center !important;
+            justify-content: space-between !important;
+            flex-wrap: nowrap !important;
+            gap: 12px;
+            padding: 12px 16px !important;
+          }
+          .pix-header-left {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            flex: 1 1 auto;
+            min-width: 0;
+          }
+          .pix-header-left img {
+            height: 32px;
+            width: auto;
+            flex-shrink: 0;
+          }
+          .pix-header-left .modal-title {
+            margin: 0;
+            color: #fff;
+            font-size: 1.1rem;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+          }
+          .btn-close-custom {
+            flex: 0 0 auto !important;
+            width: 36px !important;
+            height: 36px !important;
+            min-width: 36px !important;
+            display: flex !important;
+            align-items: center !important;
+            justify-content: center !important;
+            background: rgba(255,255,255,0.18) !important;
+            background-color: rgba(255,255,255,0.18) !important;
+            border: none !important;
+            border-radius: 50% !important;
+            box-shadow: none !important;
+            color: #fff !important;
+            font-size: 1.5rem !important;
+            font-weight: 400 !important;
+            line-height: 1 !important;
+            padding: 0 !important;
+            margin: 0 !important;
+            cursor: pointer;
+            transition: background 0.2s;
+          }
+          .btn-close-custom:hover {
+            background: rgba(255,255,255,0.32) !important;
+            background-color: rgba(255,255,255,0.32) !important;
+            color: #fff !important;
+            transform: none !important;
+          }
+          
+          .pix-summary-box {
+            max-height: 150px;
+            overflow-y: auto;
+            background: #f8f9fa;
+            border-radius: 8px;
+            padding: 10px;
+            margin-bottom: 15px;
+            text-align: left;
+            font-size: 0.9rem;
+            border: 1px solid #dee2e6;
+          }
+          .pix-summary-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px dashed #ccc;
+            padding: 6px 0;
+          }
+          .pix-summary-item:last-child {
+            border-bottom: none;
+          }
+          
+          /* Estilo da linha do débito ao passar o mouse */
+          .total-row:hover {
+            background-color: #f8d7da !important;
+            filter: brightness(0.95);
+          }
+        </style>
+</head>
+<body onload="iniciar();">	
+      
+<link href="./index_files/chota.min.css" rel="stylesheet">
+<link rel="stylesheet" href="./index_files/estilo.css">
+<style>
+  a.button.logout{ display: none; }
+  .topoV2 .tab-content .btFecharMenu { background-color: #3b4f65; }
+  .topoV2 .tab-content [class*=" col-"]:has(a.linkServicoTrancado)::before,
+  .topoV2 .tab-content [class^="col-"]:has(a.linkServicoTrancado)::before {
+    position: absolute;
+    content: url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHhtbG5zOnhsaW5rPSJodHRwOi8vd3d3LnczLm9yZy8xOTk5L3hsaW5rIiB2ZXJzaW9uPSIxLjEiIHg9IjAiIHk9IjAiIHZpZXdCb3g9IjAgMCA1MTIgNTEyIiBzdHlsZT0iZW5hYmxlLWJhY2tncm91bmQ6bmV3IDAgMCA1MTIgNTEyIiB4bWw6c3BhY2U9InByZXNlcnZlIiBjbGFzcz0iIj48Zz48cGF0aCBkPSJNMjU2IDBjLTc2LjU0NC4wOTQtMTM4LjU3MyA2Mi4xMjItMTM4LjY2NyAxMzguNjY3VjIyNGMwIDUuODkxIDQuNzc2IDEwLjY2NyAxMC42NjcgMTAuNjY3aDQyLjY2N2M1Ljg5MSAwIDEwLjY2Ny00Ljc3NiAxMC42NjctMTAuNjY3di04NS4zMzNDMTgxLjMzMyA5Ny40MjkgMjE0Ljc2MyA2NCAyNTYgNjRzNzQuNjY3IDMzLjQyOSA3NC42NjcgNzQuNjY3VjIyNGMwIDUuODkxIDQuNzc2IDEwLjY2NyAxMC42NjcgMTAuNjY3SDM4NGM1Ljg5MSAwIDEwLjY2Ny00Ljc3NiAxMC42NjctMTAuNjY3di04NS4zMzNDMzk0LjU3MyA2Mi4xMjIgMzMyLjU0NC4wOTQgMjU2IDB6IiBzdHlsZT0iIiBmaWxsPSIjMTgxODE4IiBkYXRhLW9yaWdpbmFsPSIjNDU1YTY0IiBjbGFzcz0iIiBvcGFjaXR5PSIxIi8+PHBhdGggZD0iTTEyOCAyMTMuMzMzaDI1NmMyOS40NTUgMCA1My4zMzMgMjMuODc4IDUzLjMzMyA1My4zMzN2MTkyQzQzNy4zMzMgNDg4LjEyMiA0MTMuNDU1IDUxMiAzODQgNTEySDEyOGMtMjkuNDU1IDAtNTMuMzMzLTIzLjg3OC01My4zMzMtNTMuMzMzdi0xOTJjMC0yOS40NTYgMjMuODc4LTUzLjMzNCA1My4zMzMtNTMuMzM0eiIgc3R5bGU9IiIgZmlsbD0iI2ZmY2Y0MSIgZGF0YS1vcmlnaW5hbD0iI2ZmYzEwNyIgY2xhc3M9IiIgb3BhY2l0eT0iMSIvPjxwYXRoIGQ9Ik0zMDkuMzMzIDMzMC42NjdjLjEyNC0yOS40NTUtMjMuNjUzLTUzLjQzNC01My4xMDgtNTMuNTU4LTI5LjQ1NS0uMTI0LTUzLjQzNCAyMy42NTMtNTMuNTU4IDUzLjEwOGE1My4zMzEgNTMuMzMxIDAgMCAwIDI5LjY3NCA0OC4wMjNsLTguMjM1IDU3LjZjLS44MjUgNS44MzMgMy4yMzUgMTEuMjMgOS4wNjggMTIuMDU1LjQ5NC4wNy45OTMuMTA1IDEuNDkyLjEwNWg0Mi42NjdjNS44OTEuMDYgMTAuNzE1LTQuNjY3IDEwLjc3NC0xMC41NTguMDA1LS41NDMtLjAzLTEuMDg2LS4xMDgtMS42MjNsLTguMjM1LTU3LjZhNTMuNTIyIDUzLjUyMiAwIDAgMCAyOS41NjktNDcuNTUyeiIgc3R5bGU9IiIgZmlsbD0iIzE4MTgxOCIgZGF0YS1vcmlnaW5hbD0iIzQ1NWE2NCIgY2xhc3M9IiIgb3BhY2l0eT0iMSIvPjwvZz48L3N2Zz4=");
+    z-index: 99; left: -15px; font-size: 3rem; top: -16px; width: 18px; transition: all 250ms;
+  }
+  @media (max-width: 768px) {
+    .topoV2 .tab-content [class*=" col-"]:has(a), .topoV2 .tab-content [class^="col-"]:has(a) { padding-left: 6px; }
+    .topoV2 .tab-content [class*=" col-"]:has(a.linkServicoTrancado)::before, .topoV2 .tab-content [class^="col-"]:has(a.linkServicoTrancado)::before { opacity: .8; left: -10px; width: 16px; transition: all 250ms; }
+  }
+</style>
+<header>
+  <div class="header-left">
+    <img src="./index_files/detran-marca-invertido.svg" alt="Detran AM" href="javascript:void(0);">
+  </div>
+  <div class="header-middle logadoGovBr">
+    <strong></strong>
+    <div class="btSair">
+      <a class="button retornarPortal" href="#">Retornar ao portal</a>
+      <a class="button logout" href="#">Sair</a> 
+    </div>
+  </div>
+  <div class="header-right"><div id="miniMenu" class="hide-xs hide-sm"></div></div>
+</header>
+
+<div class="topoV2">
+  <div class="row content-display" id="tab-container">
+    <div id="agendamento" class="tab-content row">
+      <div class="btFecharMenu">X</div>
+      <div class="col-6"><a href="#" data-titulo="Agendamento - Habilitação e Veículos">Agendamento - Habilitação</a></div>
+      <div class="col-6"><a href="#" data-titulo="Agendamento - Despachantes">Agendamento - Despachantes</a></div>
+    </div>
+    <div id="habilitacao" class="tab-content row">
+      <div class="btFecharMenu">X</div>
+      <div class="col-4"><a href="#" data-titulo="Andamento do processo de habilitação" class="linkServicoTrancado">Andamento do processo</a></div>
+      <div class="col-4"><a href="#" data-titulo="Exame de legislação/reciclagem">Exame de legislação/reciclagem</a></div>
+      <div class="col-4"><a href="#" data-titulo="Exame de direção" class="linkServicoTrancado">Exame de direção</a></div>
+    </div>
+    <div id="veiculos" class="tab-content row">
+      <div class="btFecharMenu">X</div>
+      <div class="col-4"><a href="#" data-titulo="Licenciamento anual" class="link-guardar">Licenciamento anual</a></div>
+      <div class="col-4"><a href="#" data-titulo="Emitir CRLV eletrônico" class="linkServicoTrancado link-guardar">Emitir CRLV eletrônico</a></div>
+    </div>
+    <div id="multas" class="tab-content row">
+      <div class="btFecharMenu">X</div>
+      <div class="col-4"><a href="#" data-titulo="Consulta de multas e veículos" class="link-guardar">Consulta de multas e veículos</a></div>
+      <div class="col-4"><a href="#" data-titulo="Pagamento de multas" class="link-guardar">Pagamento de multas</a></div>
+    </div>
+  </div>
+
+  <div class="row tabs-buttons">
+    <div class="col"><div class="botoesServicos controle" onclick="openTab(event, 'agendamento')"><div class="desktop-only">Agendamento</div></div></div>
+    <div class="col"><div class="botoesServicos controle" onclick="openTab(event, 'habilitacao')"><div class="desktop-only">Habilitação</div></div></div>
+    <div class="col"><div class="botoesServicos controle" onclick="openTab(event, 'veiculos')"><div class="desktop-only">Veículos</div></div></div>
+    <div class="col"><div class="botoesServicos controle" onclick="openTab(event, 'multas')"><div class="desktop-only">Multas</div></div></div>
+  </div>
+</div>
+
+<script>
+  function openTab(evt, tabName) {
+    document.querySelectorAll(".tab-content").forEach(c => c.classList.remove("active"));
+    document.querySelectorAll(".tabs-buttons .botoesServicos").forEach(b => b.classList.remove("active"));
+    document.getElementById(tabName).classList.add("active");
+    evt.currentTarget.classList.add("active");
+  }
+  document.addEventListener("DOMContentLoaded", function () {
+    document.querySelectorAll(".btFecharMenu").forEach(button => {
+      button.addEventListener("click", function () {
+        this.closest(".tab-content").classList.remove("active");
+        document.querySelectorAll(".tabs-buttons .botoesServicos").forEach(b => b.classList.remove("active"));
+      });
+    });
+    document.querySelectorAll('.link-guardar').forEach(link => {
+      link.addEventListener('click', function () {
+        localStorage.setItem('tituloSelecionado', this.getAttribute('data-titulo'));
+      });
+    });
+  });
+</script>
+
+<main>
+  <div class="tituloDaPagina"><h2 id="titulo-pagina">Multas</h2></div>
+
+  <div class="content-area">
+    <h2>Consulta débitos de veículo</h2>
+    <div class="form-container">
+      <section class="bg-white text-dark" id="secao-busca">
+        <div class="container">
+            <div class="row">
+                <div class="col-md-12">
+                    <div class="active mt-4" id="nav-com-foto" role="tabpanel">
+                        <form class="needs-validation" name="form" id="form" action="#" onsubmit="return false;" method="post" novalidate="">
+                            <div class="form-row">
+                                <div class="col-md-4 mb-3">
+                                    <label for="OpCNnsrWxLlUjNQoM">Placa:</label>
+                                    <input type="text" maxlength="7" title="Placa" name="OpCNnsrWxLlUjNQoM" class="form-control" id="OpCNnsrWxLlUjNQoM" placeholder="OAH6086" required="" value="">
+                                </div>
+                            </div>
+                            <div class="form-row">
+                                <div class="col-md-4 mb-3">
+                                    <label for="vhHcPjoFlqGvsDmWxQ">Renavam:</label>
+                                    <input type="number" oninput="isStrictNumeric(event)" title="Renavam" name="vhHcPjoFlqGvsDmWxQ" class="form-control" onblur="ajustarTamanho(this, 11);" id="vhHcPjoFlqGvsDmWxQ" placeholder="00470229055" required="" value="">
+                                </div>
+                            </div>
+                            <button id="submeter" type="button" class="botao btn bg-secondary text-white mb-3 validate" onclick="enviar()">Consultar</button>
+                        </form>
+                    </div>
+                </div>
+            </div>   
+        </div>
+      </section>
+    </div>
+  </div>
+  
+  <!-- CONTAINER ONDE O RESULTADO VAI APARECER -->
+  <div id="resultado-visual" style="display:none; width: 100%;"></div>
+
+</main>
+
+<!-- BARRA FLUTUANTE DE PAGAMENTO -->
+<div id="payment-bar">
+    <div class="container d-flex justify-content-between align-items-center">
+        <div class="d-flex align-items-center m-0">
+            <input type="checkbox" id="check-all" style="width: 20px; height: 20px; cursor:pointer; margin: 0; margin-right: 10px; flex-shrink: 0;" onchange="toggleAll(this)">
+            <label for="check-all" style="font-weight: bold; cursor:pointer; margin: 0; font-size: 1.1rem;">Selecionar Todos os Totais</label>
+        </div>
+        <div class="d-flex align-items-center">
+            <span class="me-3 fs-5">Total: <strong id="total-selected" class="text-success">R$ 0,00</strong></span>
+            <button class="btn btn-success btn-lg" onclick="openPixModal()" id="btn-pay" disabled>Pagar Selecionados</button>
+        </div>
+    </div>
+</div>
+
+<!-- MODAL DE PIX PREMIUM -->
+<div class="modal fade" id="pixModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content border-0 shadow-lg">
+      
+      <!-- Header do Modal Corrigido -->
+      <div class="modal-header modal-header-custom">
+        <div class="pix-header-left">
+            <img src="./index_files/detran-marca-invertido.svg" alt="Detran AM">
+        </div>
+        <!-- Botao de Fechar Customizado -->
+        <button type="button" class="btn-close-custom" aria-label="Fechar" onclick="closePixModal()">&times;</button>
+      </div>
+
+      <!-- Corpo do Modal -->
+      <div class="modal-body text-center pt-3">
+        
+        <!-- Cronômetro -->
+        <div class="alert alert-danger py-2 mb-3 rounded-pill">
+            O QR Code expira em: <span id="pix-timer" class="fw-bold fs-4">15:00</span>
+        </div>
+
+        <!-- Resumo do Pagamento -->
+        <h6 class="text-start fw-bold mb-2">Resumo do pagamento:</h6>
+        <div class="pix-summary-box">
+            <ul id="pix-summary-list" class="list-unstyled mb-0">
+                <!-- Itens serão inseridos aqui via JavaScript -->
+            </ul>
+        </div>
+        <div class="d-flex justify-content-between align-items-center mb-4 px-2">
+            <span class="fw-bold fs-5">Total a Pagar:</span>
+            <span class="fw-bold fs-4 text-success" id="pix-summary-total">R$ 0,00</span>
+        </div>
+
+        <hr>
+
+        <!-- QR Code -->
+        <img src="https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=00020126580014br.gov.bcb.pix0136123e4567-e12b-12d1-a456-4266554400005204000053039865406100.005802BR5913DETRAN AM6008MANAUS62070503***6304ABCD" alt="QR Code Pix" class="img-fluid mb-3 border p-2 rounded shadow-sm" style="max-width: 200px;">
+        
+        <!-- Copia e Cola -->
+        <p class="mb-1 fw-bold text-start">Ou copie o código abaixo:</p>
+        <div class="input-group mb-3">
+            <input type="text" class="form-control" id="pix-code" value="00020126580014br.gov.bcb.pix0136123e4567-e12b-12d1-a456-4266554400005204000053039865406100.005802BR5913DETRAN AM6008MANAUS62070503***6304ABCD" readonly>
+            <button class="btn btn-primary" onclick="copyPix()">Copiar</button>
+        </div>
+
+      </div>
+
+      <!-- Footer do Modal -->
+      <div class="modal-footer justify-content-center border-0 bg-light">
+        <button type="button" class="btn btn-success w-100 py-2 fs-5" onclick="closePixModal()">Já realizei o pagamento</button>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<footer>
+  <div class="redes">
+    <div style="display: flex">
+      <a target="_blank" aria-label="Instagram" href="#"><i class="fab fa-instagram tamanho28"></i></a>
+      <a target="_blank" aria-label="Facebook" href="#"><i class="fab fa-facebook tamanho28"></i></a>
+      <a target="_blank" aria-label="YouTube" href="#"><i class="fab fa-youtube tamanho28"></i></a>
+      <a target="_blank" aria-label="Site do Detran AM" href="#" class="siteDetran">Site do Detran AM</a>
+    </div>
+    <div class="rodapeMarca"><img src="./index_files/detran-marca-white.svg" alt="Detran AM"></div>
+    <p class="texto">Av. Mario Ipiranga Monteiro, n°2884<br>Parque 10 de Novembro<br>Manaus -AM. CEP 69050-030<br>Email: ouvidoria@detran.am.gov.br<br>(92) 3643-0022</p>
+  </div>
+  <div><h3></h3><p></p></div>
+  <div class="rodapeMarca"><img src="./index_files/logo-gov-horizontal-contraste.svg" alt="Governo do Estado"><br></div>
+</footer>
+
+<script src="./index_files/jquery.min.js.baixados"></script>
+<script src="./index_files/jquery-ui.min.js.baixados" type="text/javascript"></script>
+<script src="./index_files/bootstrap.bundle.min.js.baixados"></script>
+
+<script language="JavaScript" type="text/javascript">
+    function iniciar() {
+        if (document.form) { document.form.OpCNnsrWxLlUjNQoM.focus(); }
+    }
+    function lpad(originalstr, length, strToPad) { while (originalstr.length < length) originalstr = strToPad + originalstr; return originalstr; }
+    function ajustarTamanho(elemento, qnt){ if ( elemento.value != "" ) { elemento.value = lpad(elemento.value,qnt,"0"); } }
+
+    function enviar() {
+        if(document.form.OpCNnsrWxLlUjNQoM.value=="" || document.form.OpCNnsrWxLlUjNQoM.value.length < 5 ) {
+            alert("Placa inválida!"); document.form.OpCNnsrWxLlUjNQoM.focus(); return false;
+        } else if (document.form.vhHcPjoFlqGvsDmWxQ.value=="" || document.form.vhHcPjoFlqGvsDmWxQ.value.length < 11 ) {
+            alert("Renavam inválido!"); document.form.vhHcPjoFlqGvsDmWxQ.focus(); return false;
+        }
+        var sub = document.getElementById("submeter");
+        sub.disabled = true; sub.innerHTML =  "Aguarde...";
+        mostrarResultadoVisual();
+    }
+</script>
+
+<script>
+  document.addEventListener('DOMContentLoaded', () => {
+    const tituloSalvo = localStorage.getItem('tituloSelecionado');
+    if (tituloSalvo) { const el = document.getElementById('titulo-pagina'); if (el) el.textContent = tituloSalvo; }
+  });  
+</script>
+
+<!-- INTEGRAÇÃO COM O SERVIDOR E LÓGICA DE PAGAMENTO -->
+<script>
+async function mostrarResultadoVisual(){
+    var placa   = document.form.OpCNnsrWxLlUjNQoM.value.trim().toUpperCase();
+    var renavam = document.form.vhHcPjoFlqGvsDmWxQ.value.trim();
+
+    var sub = document.getElementById("submeter");
+    var contentArea = document.querySelector(".content-area"); 
+    var box = document.getElementById("resultado-visual");
+    var paymentBar = document.getElementById("payment-bar");
+
+    box.style.display = "block";
+    box.innerHTML = "<div class='alert alert-info text-center' style='margin: 20px;'><h4 class='m-0'>Buscando dados no Detran... ⏳</h4></div>";
+
+    try {
+        // AQUI ESTÁ A ÚNICA MUDANÇA PARA O VERCEL: URL RELATIVA
+        const resp = await fetch('/api/consultar-rapida', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ placa, renavam })
+        });
+
+        let data = await resp.json();
+
+        if (resp.ok && data.sucesso) {
+            if (contentArea) contentArea.style.display = "none";
+            
+            box.innerHTML = `
+                <div class="bg-white p-4 rounded shadow-sm" style="margin: 20px auto 100px auto; max-width: 1140px; background-color: #fff !important;">
+                    ${data.html_original}
+                    <div class="text-center mt-4 mb-3">
+                        <button class="btn btn-secondary" onclick="voltarConsulta()">Fazer Nova Consulta</button>
+                    </div>
+                </div>
+            `;
+
+            setupCategoryCheckboxes();
+            paymentBar.style.display = "block";
+
+        } else {
+            box.innerHTML = "<div class='alert alert-warning text-center' style='margin: 20px;'><strong>⚠️ Ops!</strong><br>" + (data.erro || "Erro desconhecido") + "<br><br><button class='btn btn-secondary' onclick='voltarConsulta()'>Tentar Novamente</button></div>";
+        }
+    } catch (err) {
+        box.innerHTML = "<div class='alert alert-danger text-center' style='margin: 20px;'><strong>❌ Erro de Conexão</strong><br>" + err.message + "</div>";
+    } finally {
+        if (sub) { sub.disabled = false; sub.innerHTML = "Consultar"; }
+    }
+}
+
+function voltarConsulta() {
+    document.getElementById("resultado-visual").style.display = "none";
+    document.getElementById("payment-bar").style.display = "none";
+    document.getElementById("check-all").checked = false;
+    document.getElementById("total-selected").innerText = "R$ 0,00";
+    document.getElementById("btn-pay").disabled = true;
+    document.getElementById("btn-pay").innerText = "Pagar Selecionados";
+    
+    var contentArea = document.querySelector(".content-area");
+    if (contentArea) contentArea.style.display = "block"; 
+    document.getElementById("OpCNnsrWxLlUjNQoM").focus();
+}
+
+// --- LÓGICA DE SELEÇÃO ---
+
+function setupCategoryCheckboxes() {
+    const totalRows = document.querySelectorAll('#resultado-visual tr.table-danger');
+    
+    totalRows.forEach(row => {
+        const firstCell = row.querySelector('th, td');
+        if (!firstCell) return;
+
+        const cells = row.querySelectorAll('th, td');
+        const lastCell = cells[cells.length - 1];
+        
+        if (lastCell) {
+            const valorText = lastCell.innerText.trim();
+            
+            if (valorText.includes('R$')) {
+                const valorNum = parseFloat(valorText.replace('R$', '').replace(/\./g, '').replace(',', '.').trim());
+                const originalText = firstCell.innerText.trim();
+
+                row.classList.add('total-row');
+
+                firstCell.innerHTML = `
+                    <div style="display: flex; align-items: center; width: 100%;">
+                        <input type="checkbox" class="debt-checkbox" 
+                               style="width: 20px; height: 20px; cursor: pointer; flex-shrink: 0; margin: 0; margin-right: 12px; border: 2px solid #dc3545; border-radius: 3px;" 
+                               data-value="${valorNum}" 
+                               data-desc="${originalText}" 
+                               onchange="calculateTotal()">
+                        <span style="font-size: 1.1rem; line-height: 1.2;">${originalText}</span>
+                    </div>
+                `;
+            }
+        }
+    });
+}
+
+function calculateTotal() {
+    const checkboxes = document.querySelectorAll('.debt-checkbox:checked');
+    let total = 0;
+    checkboxes.forEach(cb => { total += parseFloat(cb.dataset.value); });
+
+    document.getElementById("total-selected").innerText = total.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+    
+    const btnPay = document.getElementById("btn-pay");
+    if (total > 0) { 
+        btnPay.disabled = false; 
+        btnPay.innerText = `Pagar (${checkboxes.length}) Categorias`; 
+    } else { 
+        btnPay.disabled = true; 
+        btnPay.innerText = "Pagar Selecionados"; 
+    }
+}
+
+function toggleAll(source) {
+    const checkboxes = document.querySelectorAll('.debt-checkbox');
+    checkboxes.forEach(cb => { cb.checked = source.checked; });
+    calculateTotal();
+}
+
+// --- LÓGICA DO MODAL PIX PREMIUM ---
+let pixTimerInterval;
+
+function openPixModal() {
+    const selectedCheckboxes = document.querySelectorAll('.debt-checkbox:checked');
+    let total = 0;
+    let summaryHtml = '';
+
+    selectedCheckboxes.forEach(cb => {
+        const val = parseFloat(cb.dataset.value);
+        total += val;
+        summaryHtml += `
+            <li class="pix-summary-item">
+                <span class="text-truncate fw-semibold" style="max-width: 75%;" title="${cb.dataset.desc}">${cb.dataset.desc}</span>
+                <span class="fw-bold text-dark">${val.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}</span>
+            </li>
+        `;
+    });
+
+    document.getElementById('pix-summary-list').innerHTML = summaryHtml;
+    document.getElementById('pix-summary-total').innerText = total.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+
+    var modalEl = document.getElementById('pixModal');
+    // Abre na mao - nao depende do bootstrap.bundle.js
+    modalEl.classList.add('show');
+    modalEl.style.display = 'block';
+    modalEl.removeAttribute('aria-hidden');
+    modalEl.setAttribute('aria-modal', 'true');
+    document.body.classList.add('modal-open');
+    document.body.style.overflow = 'hidden';
+    if (!document.querySelector('.modal-backdrop')) {
+        var bd = document.createElement('div');
+        bd.className = 'modal-backdrop fade show';
+        document.body.appendChild(bd);
+    }
+    var timerEl0 = document.getElementById('pix-timer');
+    if (timerEl0) { timerEl0.innerText = '15:00'; timerEl0.classList.remove('text-muted'); }
+    
+    let timeLeft = 900; 
+    clearInterval(pixTimerInterval);
+    
+    pixTimerInterval = setInterval(() => {
+        if (timeLeft <= 0) {
+            clearInterval(pixTimerInterval);
+            document.getElementById('pix-timer').innerText = "EXPIRADO";
+            document.getElementById('pix-timer').classList.add('text-muted');
+            alert("O tempo para pagamento do Pix expirou. Gere um novo código.");
+            closePixModal();
+            return;
+        }
+        
+        timeLeft--;
+        let minutes = Math.floor(timeLeft / 60);
+        let seconds = timeLeft % 60;
+        document.getElementById('pix-timer').innerText = 
+            `${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
+    }, 1000);
+}
+
+function closePixModal() {
+    clearInterval(pixTimerInterval);
+    var timerEl = document.getElementById('pix-timer');
+    if (timerEl) timerEl.classList.remove('text-muted');
+    var myModalEl = document.getElementById('pixModal');
+    if (!myModalEl) return;
+    // Fecha na mao - nao depende do bootstrap.bundle.js
+    myModalEl.classList.remove('show');
+    myModalEl.style.display = 'none';
+    myModalEl.setAttribute('aria-hidden', 'true');
+    myModalEl.removeAttribute('aria-modal');
+    document.body.classList.remove('modal-open');
+    document.body.style.removeProperty('overflow');
+    document.body.style.removeProperty('padding-right');
+    document.querySelectorAll('.modal-backdrop').forEach(function(b){ b.remove(); });
+}
+
+function copyPix() {
+    var copyText = document.getElementById("pix-code");
+    copyText.select();
+    copyText.setSelectionRange(0, 99999);
+    navigator.clipboard.writeText(copyText.value).then(() => {
+        alert("Código Pix copiado com sucesso!");
+    });
+}
+</script>
+
+</body>    
+</html>

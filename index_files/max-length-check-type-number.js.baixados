@@ -1,0 +1,38 @@
+/* 
+ * To change this license header, choose License Headers in Project Properties.
+ * To change this template file, choose Tools | Templates
+ * and open the template in the editor.
+ */
+
+function maxLengthCheckTypeNumber(object) {
+    if (object.value.length > object.max.length)
+      object.value = object.value.slice(0, object.max.length)
+  }
+    
+  function isNumeric (evt) {
+    var theEvent = evt || window.event;
+    var key = theEvent.keyCode || theEvent.which;
+    key = String.fromCharCode (key);
+    var regex = /[0-9]|\./;
+    if ( !regex.test(key) ) {
+      theEvent.returnValue = false;
+      if(theEvent.preventDefault) theEvent.preventDefault();
+    }
+  }
+
+/**
+ * Mantém apenas dígitos no valor do campo durante o evento oninput
+ * e limita pelo tamanho do atributo max (quando informado).
+ *
+ * @param {InputEvent} evt O evento de input.
+ * @returns {boolean} Sempre true.
+ */
+function isStrictNumeric(evt) {
+  const target = evt && evt.target;
+  if (!target) return true;
+  const maxLength = target.max ? String(target.max).length : 0;
+  target.value = (target.value || '')
+      .replace(/\D/g, '')
+      .slice(0, maxLength || undefined);
+  return true;
+}
