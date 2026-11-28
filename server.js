@@ -3,21 +3,23 @@ const puppeteer = require('puppeteer-core');
 const chromium = require('@sparticuz/chromium-min');
 const cheerio = require('cheerio');
 const cors = require('cors');
+const path = require('path');
 
 const app = express();
 app.use(cors());
 app.use(express.json());
 
+// Diz ao Express para servir os arquivos estáticos (HTML, CSS, imagens)
+app.use(express.static(__dirname));
+
 let browser;
 
-// Função para iniciar o navegador na nuvem
 async function getBrowser() {
     if (!browser) {
         console.log('Iniciando o Chromium serverless...');
         browser = await puppeteer.launch({
             args: chromium.args,
             defaultViewport: chromium.defaultViewport,
-            // Baixa o Chromium compactado na primeira execução
             executablePath: await chromium.executablePath(
                 "https://github.com/Sparticuz/chromium/releases/download/v141.0.0/chromium-v141.0.0-pack.tar"
             ),
@@ -80,9 +82,6 @@ app.post('/api/consultar-rapida', async (req, res) => {
     }
 });
 
-// O Vercel não precisa do app.listen para funcionar, mas mantemos para testes locais
-if (process.env.NODE_ENV !== 'production') {
-    app.listen(3000, () => console.log('Servidor rodando na porta 3000'));
-}
-
-module.exports = app;
+// O Render usa a variável de ambiente PORT, então precisamos ouvir nela
+const port = process.env.PORT || 3000;
+app.listen(port, () => console.log(`Servidor rodando na porta ${port}`));
