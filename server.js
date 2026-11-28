@@ -1,6 +1,6 @@
 import express from 'express';
 import puppeteer from 'puppeteer-core';
-import chromium from '@sparticuz/chromium-min';
+import chromium from '@sparticuz/chromium';
 import * as cheerio from 'cheerio';
 import cors from 'cors';
 import fs from 'fs';
@@ -212,7 +212,7 @@ async function getBrowser() {
     browser = await puppeteer.launch({
       args: chromium.args,
       defaultViewport: chromium.defaultViewport,
-      executablePath: await chromium.executablePath("https://github.com/Sparticuz/chromium/releases/download/v158.0.0/chromium-v158.0.0-pack.tar"),
+      executablePath: await chromium.executablePath(),
       headless: chromium.headless,
     });
   }
