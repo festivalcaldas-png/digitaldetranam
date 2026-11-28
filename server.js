@@ -1,8 +1,8 @@
-const express = require('express');
-const puppeteer = require('puppeteer-core');
-const chromium = require('@sparticuz/chromium-min');
-const cheerio = require('cheerio');
-const cors = require('cors');
+import express from 'express';
+import puppeteer from 'puppeteer-core';
+import chromium from '@sparticuz/chromium-min';
+import * as cheerio from 'cheerio';
+import cors from 'cors';
 
 const app = express();
 app.use(cors());
@@ -84,4 +84,4 @@ app.post('/api/consultar-rapida', async (req, res) => {
 const PORT = process.env.PORT || 3000;
 app.listen(PORT, () => console.log('Servidor rodando na porta ' + PORT));
 
-module.exports = app;
+export default app;
