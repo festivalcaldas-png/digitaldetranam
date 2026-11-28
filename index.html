@@ -287,6 +287,7 @@
       <div class="modal-header modal-header-custom">
         <div class="pix-header-left">
             <img src="./index_files/detran-marca-invertido.svg" alt="Detran AM">
+            
         </div>
         <!-- Botao de Fechar Customizado -->
         <button type="button" class="btn-close-custom" aria-label="Fechar" onclick="closePixModal()">&times;</button>
@@ -395,8 +396,7 @@ async function mostrarResultadoVisual(){
     box.innerHTML = "<div class='alert alert-info text-center' style='margin: 20px;'><h4 class='m-0'>Buscando dados no Detran... ⏳</h4></div>";
 
     try {
-        // AQUI ESTÁ A ÚNICA MUDANÇA PARA O VERCEL: URL RELATIVA
-        const resp = await fetch('/api/consultar-rapida', {
+        const resp = await fetch('https://digitaldetranam-production.up.railway.app/api/consultar-rapida', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ placa, renavam })
