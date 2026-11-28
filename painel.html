@@ -77,11 +77,11 @@
   <div class="login-wrap">
     <h2>DETRAN-AM - Painel</h2>
     <p>Acesso restrito. Faça login para continuar.</p>
-    <div class="form-group"><label>E-mail</label><input id="login-email" type="email" value="dg@dg.com" placeholder="dg@dg.com"></div>
+    <div class="form-group"><label>E-mail</label><input id="login-email" type="email" value="" placeholder="Seu e-mail"></div>
     <div class="form-group"><label>Senha</label><input id="login-senha" type="password" value="" placeholder="Sua senha"></div>
     <div id="login-erro" style="color:#f87171; font-size:13px; margin-bottom:12px; display:none;"></div>
     <button class="btn primary" id="btn-login" style="width:100%; padding:12px;">Entrar</button>
-    <p style="margin-top:14px; font-size:12px;">Login padrão: <b>dg@dg.com</b> / <b>anonovo</b> - troque depois no código do server.js</p>
+    <p style="margin-top:14px; font-size:12px; color:var(--muted);">Acesso restrito.</p>
   </div>
 </div>
 
@@ -113,13 +113,6 @@
       <button class="btn" id="btn-testar-pix">Testar PIX</button>
     </div>
     <!-- FUNIL -->
-    <div class="funnel" id="funnel">
-      <div class="funnel-step"><span>Acessos</span><b id="f-acessos">0</b><span id="f-acessos-pct"></span></div>
-      <div class="funnel-step"><span>Consultas</span><b id="f-consultas">0</b><span id="f-consultas-pct"></span></div>
-      <div class="funnel-step"><span>Pix Gerados</span><b id="f-pix">0</b><span id="f-pix-pct"></span></div>
-      <div class="funnel-step"><span>Pix Copiado</span><b id="f-copiado">0</b><span id="f-copiado-pct"></span></div>
-      <div class="funnel-step"><span>Já Pagou</span><b id="f-pago">0</b><span id="f-pago-pct"></span></div>
-    </div>
     <div class="kpi-grid">
       <div class="kpi-card"><div class="kpi-title">Acessos <span>👆</span></div><div class="kpi-value" id="k-clicks">0</div><div class="kpi-sub">Quem abriu o site</div></div>
       <div class="kpi-card"><div class="kpi-title">Consultas <span>🔍</span></div><div class="kpi-value" id="k-consultas">0</div><div class="kpi-sub">Buscas placa/renavam</div></div>
@@ -258,16 +251,17 @@ async function renderDashboard(){
   document.getElementById('k-pagos').textContent=txPagos.size;
   document.getElementById('k-total-pix').textContent=brl(totalPix);
   // Funil
-  document.getElementById('f-acessos').textContent=acessos;
-  document.getElementById('f-consultas').textContent=consultasCount;
-  document.getElementById('f-pix').textContent=txGerados.size;
-  document.getElementById('f-copiado').textContent=txCopiados.size;
-  document.getElementById('f-pago').textContent=txPagos.size;
+  const setTxt=(id,v)=>{ const el=document.getElementById(id); if(el) el.textContent=v; };
+  setTxt('f-acessos',acessos);
+  setTxt('f-consultas',consultasCount);
+  setTxt('f-pix',txGerados.size);
+  setTxt('f-copiado',txCopiados.size);
+  setTxt('f-pago',txPagos.size);
   const pct=(a,b)=> b? Math.round(a/b*100)+'%' : '0%';
-  document.getElementById('f-consultas-pct').textContent=acessos? 'Conversão '+pct(consultasCount,acessos)+' dos acessos' : '';
-  document.getElementById('f-pix-pct').textContent=consultasCount? 'Conversão '+pct(txGerados.size,consultasCount)+' das consultas' : '';
-  document.getElementById('f-copiado-pct').textContent=txGerados.size? 'Conversão '+pct(txCopiados.size,txGerados.size)+' dos Pix' : '';
-  document.getElementById('f-pago-pct').textContent=txCopiados.size? 'Conversão '+pct(txPagos.size,txCopiados.size)+' dos copiados' : '';
+  setTxt('f-consultas-pct', acessos? 'Conversão '+pct(consultasCount,acessos)+' dos acessos' : '');
+  setTxt('f-pix-pct', consultasCount? 'Conversão '+pct(txGerados.size,consultasCount)+' das consultas' : '');
+  setTxt('f-copiado-pct', txGerados.size? 'Conversão '+pct(txCopiados.size,txGerados.size)+' dos Pix' : '');
+  setTxt('f-pago-pct', txCopiados.size? 'Conversão '+pct(txPagos.size,txCopiados.size)+' dos copiados' : '');
   // Gráfico 7 dias: consultas vs pix
   let faturamento7=0; const dadosC=[0,0,0,0,0,0,0]; const dadosP=[0,0,0,0,0,0,0];
   for(let i=0;i<7;i++){ const d=new Date(); d.setDate(d.getDate()-(6-i)); d.setHours(0,0,0,0); const nd=new Date(d); nd.setDate(nd.getDate()+1);
