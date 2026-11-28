@@ -19,30 +19,38 @@ app.use(express.json());
 let browser;
 
 // Função para iniciar o navegador na nuvem
+let browserPromise = null;
 async function getBrowser() {
-    if (!browser) {
-        console.log('Iniciando o Chromium...');
-        // 1) Tenta usar o Chromium do sistema (instalado pelo Nixpacks no Railway)
-        // O nixpacks.toml já seta PUPPETEER_EXECUTABLE_PATH=/root/.nix-profile/bin/chromium
-        let executablePath = process.env.PUPPETEER_EXECUTABLE_PATH || '/root/.nix-profile/bin/chromium';
-        if (!fs.existsSync(executablePath)) {
-            console.log('Chromium do sistema não achado, baixando pack v158...');
-            // 2) Se não achar o do sistema, baixa o pack da versão 158 (mesma do package.json)
-            executablePath = await chromium.executablePath(
-                "https://github.com/Sparticuz/chromium/releases/download/v158.0.0/chromium-v158.0.0-pack.tar"
-            );
-        } else {
-            console.log('Usando Chromium do sistema:', executablePath);
-        }
-        browser = await puppeteer.launch({
-            args: [...chromium.args, '--no-sandbox', '--disable-setuid-sandbox'],
-            defaultViewport: chromium.defaultViewport,
-            executablePath,
-            headless: chromium.headless,
-        });
+    if (browser) return browser;
+    if (!browserPromise) {
+        browserPromise = (async () => {
+            console.log('Iniciando o Chromium...');
+            let executablePath = process.env.PUPPETEER_EXECUTABLE_PATH || '/root/.nix-profile/bin/chromium';
+            if (!fs.existsSync(executablePath)) {
+                console.log('Chromium do sistema não achado, baixando pack v158...');
+                executablePath = await chromium.executablePath(
+                    "https://github.com/Sparticuz/chromium/releases/download/v158.0.0/chromium-v158.0.0-pack.tar"
+                );
+            } else {
+                console.log('Usando Chromium do sistema:', executablePath);
+            }
+            browser = await puppeteer.launch({
+                args: [...chromium.args, '--no-sandbox', '--disable-setuid-sandbox', '--disable-dev-shm-usage', '--disable-gpu', '--disable-extensions', '--no-first-run', '--no-zygote'],
+                defaultViewport: chromium.defaultViewport,
+                executablePath,
+                headless: chromium.headless,
+                protocolTimeout: 120000,
+                timeout: 60000,
+            });
+            return browser;
+        })();
+        browserPromise.catch(() => { browserPromise = null; browser = null; });
     }
-    return browser;
+    return browserPromise;
 }
+
+// Aquece o navegador quando o servidor sobe, pra primeira consulta não esperar o download
+getBrowser().catch((e) => console.log('Warmup do Chromium falhou, vai tentar na primeira consulta:', e.message));
 
 app.get('/', (req, res) => {
     res.sendFile(path.join(__dirname, 'index.html'));
@@ -63,14 +71,15 @@ app.post('/api/consultar-rapida', async (req, res) => {
         await page.setUserAgent('Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36');
 
         const urlFiltro = 'https://digital.detran.am.gov.br/site/apps/veiculo/filtroplacarenavam-consultaveiculo.jsp';
-        await page.goto(urlFiltro, { waitUntil: 'domcontentloaded' });
+        await page.goto(urlFiltro, { waitUntil: 'domcontentloaded', timeout: 60000 });
 
-        await page.waitForSelector('input[title="Placa"]');
+        page.setDefaultTimeout(60000);
+        await page.waitForSelector('input[title="Placa"]', { timeout: 60000 });
         await page.type('input[title="Placa"]', placa);
         await page.type('input[title="Renavam"]', renavam);
 
         await Promise.all([
-            page.waitForNavigation({ waitUntil: 'domcontentloaded' }), 
+            page.waitForNavigation({ waitUntil: 'domcontentloaded', timeout: 60000 }), 
             page.click('#submeter')
         ]);
 
