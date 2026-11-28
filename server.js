@@ -1,6 +1,6 @@
 import express from 'express';
 import puppeteer from 'puppeteer-core';
-import * as chromium from '@sparticuz/chromium-min';
+import chromium from '@sparticuz/chromium-min';
 import * as cheerio from 'cheerio';
 import cors from 'cors';
 import fs from 'fs';
