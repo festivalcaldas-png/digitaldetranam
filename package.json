@@ -1,7 +1,6 @@
 {
   "name": "digitaldetranam",
   "version": "1.0.0",
-  "type": "module",
   "main": "server.js",
   "scripts": {
     "start": "node server.js"
@@ -16,4 +15,3 @@
     "puppeteer-core": "^25.19.0",
     "tough-cookie": "^6.1.0"
   }
-}
