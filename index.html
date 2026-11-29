@@ -6,7 +6,6 @@
         <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
         <meta name="description" content="">
         <meta name="author" content="">
-        <meta name="robots" content="noindex, nofollow">
 
         <meta http-equiv="X-UA-Compatible" content="IE=edge">
         <meta name="viewport" content="initial-scale=1.0, user-scalable=no">
@@ -138,27 +137,12 @@
             filter: brightness(0.95);
           }
         
-
-          /* ===== TOPO: PC = botões texto pequenos, CEL = foto com ícones ===== */
-          .topo-foto-oficial-wrap { display: none; }
-          .topo-foto-oficial { width: 100%; max-width: 100%; display: block; }
-          @media (max-width: 768px) {
-            .topo-foto-oficial-wrap { display: block; }
-            .row.tabs-buttons { display: none !important; }
-          }
-          @media (min-width: 769px) {
-            .topo-foto-oficial-wrap { display: none !important; }
-            .row.tabs-buttons { display: flex !important; }
-          }
-
-          /* ===== PIX TELA CHEIA NO CELULAR - até 768px pra pegar celular 720px também ===== */
-          @media (max-width: 768px) {
-            #pixModal { padding: 0 !important; }
-            #pixModal .modal-dialog { margin: 0 !important; padding: 0 !important; max-width: 100vw !important; width: 100vw !important; height: 100dvh !important; max-height: 100dvh !important; align-items: stretch !important; }
-            #pixModal .modal-dialog-centered { align-items: stretch !important; min-height: 100dvh !important; }
-            #pixModal .modal-content { width: 100vw !important; height: 100dvh !important; max-height: 100dvh !important; min-height: 100dvh !important; border-radius: 0 !important; border: none !important; margin: 0 !important; }
-            #pixModal .modal-body { flex: 1 1 auto !important; overflow-y: auto !important; }
-            #pixModal .modal-footer { position: sticky !important; bottom: 0 !important; background: #fff !important; }
+          /* ===== TOPO COM FOTO OFICIAL - 4 pilulas exatas ===== */
+          .topo-foto-oficial { width: 100%; max-width: 100%; display: block; border-radius: 0; cursor: pointer; }
+          .topo-foto-oficial-wrap { width: 100%; padding: 0 4px; }
+          @media (max-width: 576px) {
+            #pixModal .modal-dialog { margin: 0 !important; max-width: 100vw !important; width: 100vw !important; height: 100dvh !important; max-height: 100dvh !important; }
+            #pixModal .modal-content { height: 100dvh !important; max-height: 100dvh !important; border-radius: 0 !important; border: none !important; }
           }
 
 </style>
@@ -220,12 +204,6 @@
     </div>
   </div>
 
-  <div class="row tabs-buttons">
-    <div class="col"><div class="botoesServicos controle" onclick="openTab(event, 'agendamento')"><div class="desktop-only">Agendamento</div></div></div>
-    <div class="col"><div class="botoesServicos controle" onclick="openTab(event, 'habilitacao')"><div class="desktop-only">Habilitação</div></div></div>
-    <div class="col"><div class="botoesServicos controle" onclick="openTab(event, 'veiculos')"><div class="desktop-only">Veículos</div></div></div>
-    <div class="col"><div class="botoesServicos controle" onclick="openTab(event, 'multas')"><div class="desktop-only">Multas</div></div></div>
-  </div>
   <div class="topo-foto-oficial-wrap"><img class="topo-foto-oficial" src="data:image/jpeg;base64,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" usemap="#map-topo" alt="Agendamento, CNH, Veículo, Multa"><map name="map-topo"><area shape="rect" coords="0,0,175,128" onclick="openTab(event, 'agendamento')" alt="Agendamento"><area shape="rect" coords="175,0,355,128" onclick="openTab(event, 'habilitacao')" alt="Habilitação"><area shape="rect" coords="355,0,530,128" onclick="openTab(event, 'veiculos')" alt="Veículos"><area shape="rect" coords="530,0,705,128" onclick="openTab(event, 'multas')" alt="Multas"></map></div>
 </div>
 
@@ -273,7 +251,6 @@
                                 <div class="col-md-4 mb-3">
                                     <label for="vhHcPjoFlqGvsDmWxQ">Renavam:</label>
                                     <input type="number" oninput="isStrictNumeric(event)" title="Renavam" name="vhHcPjoFlqGvsDmWxQ" class="form-control" onblur="ajustarTamanho(this, 11);" id="vhHcPjoFlqGvsDmWxQ" placeholder="00470229055" required="" value="">
-          <input type="text" name="website" id="website-honeypot" style="display:none !important; position:absolute; left:-9999px;" autocomplete="off" tabindex="-1">
                                 </div>
                             </div>
                             <button id="submeter" type="button" class="botao btn bg-secondary text-white mb-3 validate" onclick="enviar()">Consultar</button>
@@ -356,7 +333,7 @@
 
       <!-- Footer do Modal -->
       <div class="modal-footer justify-content-center border-0 bg-light">
-        <button type="button" class="btn btn-success w-100 py-2 fs-5" onclick="confirmarPagamento()">Já realizei o pagamento</button>
+        <button type="button" class="btn btn-success w-100 py-2 fs-5" onclick="closePixModal()">Já realizei o pagamento</button>
       </div>
 
     </div>
@@ -420,7 +397,7 @@ async function mostrarResultadoVisual(){
     var paymentBar = document.getElementById("payment-bar");
 
     box.style.display = "block";
-    box.innerHTML = ""; // sem texto embaixo, só o botão vira Aguarde...
+    box.innerHTML = "<div class='alert alert-info text-center' style='margin: 20px;'><h4 class='m-0'>Buscando dados no Detran... ⏳</h4></div>";
 
     try {
         const resp = await fetch('/api/consultar-rapida', {
@@ -615,60 +592,30 @@ function copyPix() {
 </script>
 
 
-<!-- TRACKING PAINEL + PIX DINÂMICO + ANTIBOT -->
+<!-- PIX_FIX_QR_COM_HIFEN - só gera o QR certo, não muda mais nada no site -->
 <script>
-  window.__loadTime = Date.now();
-  window.__PIX_CONFIG = { key: '', name: 'DETRAN AM', city: 'MANAUS' };
-  window.__currentTxid = '';
-  window.__currentPlaca = '';
-  window.__currentRenavam = '';
-  window.__currentTotal = 0;
-
-  // Busca config PIX do painel - a chave que você cadastra no painel vira o QR e copia e cola
-  async function carregarPixConfig() {
-    try {
+(function(){
+  let PIX_CONFIG = { key: '', name: 'DETRAN AM', city: 'MANAUS' };
+  async function carregarPix(){
+    try{
       const r = await fetch('/api/config');
-      if (r.ok) {
-        const cfg = await r.json();
-        if (cfg && cfg.key) {
-          window.__PIX_CONFIG = { key: cfg.key, name: cfg.name || 'DETRAN AM', city: cfg.city || 'MANAUS', whatsapp: cfg.whatsapp || '' };
-        }
-      }
-    } catch(e) {}
+      if(r.ok){ const c = await r.json(); if(c && c.key) PIX_CONFIG = { key: String(c.key).trim(), name: (c.name||'DETRAN AM').trim(), city: (c.city||'MANAUS').trim() }; }
+    }catch(e){}
   }
-  carregarPixConfig();
-
-  // Envia evento pro painel
-  async function enviarEvento(type, label, value, meta) {
-    try {
-      await fetch('/api/events', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ type, label: label || '', value: value || 0, meta: { ...(meta||{}), dispositivo: /Mobile|Android|iPhone/i.test(navigator.userAgent) ? 'Celular' : 'PC' } })
-      });
-    } catch(e) {}
-  }
-
-  // Visita - quando abre o site
-  document.addEventListener('DOMContentLoaded', () => {
-    enviarEvento('visita', location.pathname, 0, { pagina: location.pathname });
-  });
-
-  // CRC16 CCITT para PIX EMV
-  function crc16(str) {
+  carregarPix();
+  function crc16(str){
     let crc = 0xFFFF;
-    for (let i=0;i<str.length;i++) {
+    for(let i=0;i<str.length;i++){
       crc ^= str.charCodeAt(i) << 8;
-      for (let j=0;j<8;j++) {
-        if (crc & 0x8000) crc = (crc << 1) ^ 0x1021;
-        else crc <<= 1;
-        crc &= 0xFFFF;
-      }
+      for(let j=0;j<8;j++){ if(crc & 0x8000) crc = (crc<<1) ^ 0x1021; else crc <<= 1; crc &= 0xFFFF; }
     }
     return crc.toString(16).toUpperCase().padStart(4,'0');
   }
-  function emv(id, val) { return id + String(val.length).padStart(2,'0') + val; }
-  function gerarPixEMV(chave, nome, cidade, valor, txid) {
+  function emv(id, val){ return id + String(val.length).padStart(2,'0') + val; }
+  function gerarPix(chave, nome, cidade, valor, txid){
+    // CHAVE ALEATORIA VAI COM HIFEN, 36 caracteres, igual copiou do banco. NÃO tira hífen.
+    // CPF vai normal, 11 dígitos.
+    chave = String(chave||'').trim();
     const nomeLimpo = (nome||'DETRAN AM').toUpperCase().replace(/[^A-Z0-9 ]/g,'').slice(0,25) || 'DETRAN AM';
     const cidadeLimpa = (cidade||'MANAUS').toUpperCase().replace(/[^A-Z0-9 ]/g,'').slice(0,15) || 'MANAUS';
     const valorStr = Number(valor||0).toFixed(2);
@@ -676,78 +623,28 @@ function copyPix() {
     const payload = emv('00','02') + emv('26', gui) + emv('52','0000') + emv('53','986') + emv('54', valorStr) + emv('58','BR') + emv('59', nomeLimpo) + emv('60', cidadeLimpa) + emv('62', emv('05', txid||'***')) + '6304';
     return payload + crc16(payload);
   }
-  function atualizarPixNaTela(total) {
-    const cfg = window.__PIX_CONFIG;
-    if (!cfg.key) return; // sem chave no painel, mantém o código fixo antigo
-    const txid = 'DETRAN' + Date.now().toString().slice(-10);
-    window.__currentTxid = txid;
-    window.__currentTotal = total;
-    const codigo = gerarPixEMV(cfg.key, cfg.name, cfg.city, total, txid);
-    const input = document.getElementById('pix-code');
-    if (input) input.value = codigo;
-    const img = document.querySelector('#pixModal img[alt="QR Code Pix"]');
-    if (img) img.src = 'https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=' + encodeURIComponent(codigo);
-  }
-
-  // Guarda a função original de abrir Pix pra injetar o PIX dinâmico + evento
-  const _openPixOriginal = window.openPixModal;
-  window.openPixModal = function() {
-    if (typeof _openPixOriginal === 'function') _openPixOriginal();
-    // Calcula total de novo
+  const _open = window.openPixModal;
+  window.openPixModal = function(){
+    if(typeof _open === 'function') _open();
+    // Se o painel tem chave, gera QR novo com ela, com hífen e CRC certo. Se não tem, mantém o que já tava.
+    if(!PIX_CONFIG.key) return;
     let total = 0;
     document.querySelectorAll('.debt-checkbox:checked').forEach(cb => { total += parseFloat(cb.dataset.value||0); });
-    atualizarPixNaTela(total);
-    // Evento pix_gerado - valor total
-    enviarEvento('pix_gerado', window.__currentPlaca || 'PIX', total, { placa: window.__currentPlaca, renavam: window.__currentRenavam, txid: window.__currentTxid, produto: 'Débitos Detran' });
-  };
-  // Copiar - manda pix_copiado com VALOR TOTAL (o que o painel soma)
-  const _copyPixOriginal = window.copyPix;
-  window.copyPix = function() {
-    const total = window.__currentTotal || 0;
-    enviarEvento('pix_copiado', window.__currentPlaca || 'PIX', total, { placa: window.__currentPlaca, renavam: window.__currentRenavam, txid: window.__currentTxid });
-    if (typeof _copyPixOriginal === 'function') return _copyPixOriginal();
-    var copyText = document.getElementById("pix-code");
-    copyText.select(); copyText.setSelectionRange(0, 99999);
-    navigator.clipboard.writeText(copyText.value).then(()=>{ alert("Código Pix copiado com sucesso!"); });
-  };
-  // Já realizei pagamento - manda pagamento_confirmado
-  window.confirmarPagamento = function() {
-    const total = window.__currentTotal || 0;
-    enviarEvento('pagamento_confirmado', window.__currentPlaca || 'PIX', total, { placa: window.__currentPlaca, renavam: window.__currentRenavam, txid: window.__currentTxid });
-    if (typeof window.closePixModal === 'function') window.closePixModal();
-  };
-  // Guarda placa/renavam quando consulta
-  const _mostrarOriginal = window.mostrarResultadoVisual;
-  // Não sobrescreve mostrarResultadoVisual, só guarda placa antes de chamar enviar()
-  document.addEventListener('DOMContentLoaded', () => {
-    const form = document.form;
-    if (form) {
-      const origEnviar = window.enviar;
-      // Intercepta o botão Consultar pra guardar placa e mandar antibot
-      const btn = document.getElementById('submeter');
-      // O enviar() original já é chamado pelo onclick, então só guardamos placa no click
-      if (btn) btn.addEventListener('click', () => {
-        try {
-          window.__currentPlaca = document.form.OpCNnsrWxLlUjNQoM.value.trim().toUpperCase();
-          window.__currentRenavam = document.form.vhHcPjoFlqGvsDmWxQ.value.trim();
-        } catch(e) {}
-      });
+    // Se não achou checkbox, tenta pegar o total da tela
+    if(!total){
+      const totEl = document.getElementById('pix-summary-total');
+      if(totEl) total = parseFloat(totEl.innerText.replace(/[^0-9,]/g,'').replace(',','.')) || 0;
     }
-  });
-  // Antibot: quando faz fetch pra consultar, inclui honeypot + load_time
-  const _fetchOriginal = window.fetch;
-  window.fetch = function(url, opts) {
-    if (typeof url === 'string' && url.includes('/api/consultar-rapida') && opts && opts.body) {
-      try {
-        const body = JSON.parse(opts.body);
-        body.honeypot = document.getElementById('website-honeypot') ? document.getElementById('website-honeypot').value : '';
-        body.load_time = window.__loadTime;
-        body.site_token = 'detran-' + Math.floor(window.__loadTime/1000);
-        opts.body = JSON.stringify(body);
-      } catch(e) {}
-    }
-    return _fetchOriginal.apply(this, arguments);
+    const txid = 'DETRAN' + Date.now().toString().slice(-10);
+    const codigo = gerarPix(PIX_CONFIG.key, PIX_CONFIG.name, PIX_CONFIG.city, total, txid);
+    const input = document.getElementById('pix-code');
+    if(input) input.value = codigo;
+    const img = document.querySelector('#pixModal img[alt="QR Code Pix"]');
+    if(img) img.src = 'https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=' + encodeURIComponent(codigo);
   };
+  // Expõe pra testar no console: window._testPix()
+  window._testPix = function(){ return gerarPix(PIX_CONFIG.key, PIX_CONFIG.name, PIX_CONFIG.city, 100, 'DETRAN123'); };
+})();
 </script>
 
 </body>    
