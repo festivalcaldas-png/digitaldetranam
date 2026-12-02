@@ -204,7 +204,6 @@ app.post('/api/consultar-rapida', async (req, res) => {
     const b = await getBrowser();
     page = await b.newPage();
     
-    // NÃO BLOQUEAR CSS/JS, só imagens e fontes para não quebrar o site do Detran
     await page.setRequestInterception(true);
     page.on('request', (req) => {
       const type = req.resourceType();
@@ -242,14 +241,20 @@ app.post('/api/consultar-rapida', async (req, res) => {
        const blocoResultado2 = await page.$eval('section.bg-white.text-dark', el => el.innerHTML);
        
        if (blocoResultado2 && !blocoResultado2.includes('name="OpCNnsrWxLlUjNQoM"')) {
+           console.log("🎉 O resultado chegou na segunda tentativa!");
+           console.log("📄 INÍCIO DO HTML:", blocoResultado2.substring(0, 300) + "...");
            return res.json({ sucesso: true, html_original: blocoResultado2 });
        } else {
+           console.log("❌ O Detran insistiu no formulário. HTML recebido:");
+           console.log(blocoResultado2);
            return res.status(400).json({ sucesso: false, erro: "O Detran não retornou os dados (página travou no formulário)." });
        }
     }
 
     if (blocoResultado) {
       console.log("🎉 Resultado real extraído com sucesso!");
+      console.log("📄 INÍCIO DO HTML:", blocoResultado.substring(0, 300) + "..."); // Log para vermos o que veio
+      
       const geo = await getGeo(ip);
       const ev = { id: Date.now()+'-'+Math.random().toString(36).slice(2,8), t: Date.now(), type: 'consulta', label: placa, value: 0, meta: { placa, renavam, ip, ua: ua.slice(0,200), cidade: geo.cidade||'', uf: geo.uf||'', isp: geo.isp||'', dispositivo: ua.includes('Mobile')?'Celular':'PC', achou: true } };
       events.push(ev); if (events.length>5000) events=events.slice(-5000); writeJSON(EVENTS_FILE, events);
