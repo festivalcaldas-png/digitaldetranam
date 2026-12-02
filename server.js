@@ -16,7 +16,7 @@ puppeteer.use(StealthPlugin());
 
 const app = express();
 app.use(cors());
-app.use(express.json({ limit: '5mb' })); // Aumentado para suportar o HTML grande
+app.use(express.json({ limit: '5mb' }));
 app.use(express.urlencoded({ extended: true }));
 
 // ============ ARQUIVOS DE DADOS ============
@@ -170,7 +170,7 @@ app.post('/api/unblock-ip', checkAuth, (req, res) => {
 });
 app.get('/api/blocked', checkAuth, (req, res) => { res.json(blockedIPs); });
 
-// ============ CONSULTAR RAPIDA (COM ESPIÃO E FIX DE CSS) ============
+// ============ CONSULTAR RAPIDA (FIX DO ENVIO VIA JS) ============
 let browser;
 async function getBrowser() {
   if (!browser) {
@@ -221,22 +221,25 @@ app.post('/api/consultar-rapida', async (req, res) => {
     console.log("🌐 Acessando Detran...");
     await page.goto('https://digital.detran.am.gov.br/site/apps/veiculo/filtroplacarenavam-consultaveiculo.jsp', { waitUntil: 'domcontentloaded', timeout: 60000 });
     
-    console.log("⌨️ Preenchendo Placa...");
+    // Espera o formulário estar pronto
     await page.waitForSelector('input[title="Placa"]');
-    await page.type('input[title="Placa"]', placa, { delay: 150 });
-
-    console.log("⌨️ Preenchendo Renavam...");
-    await page.evaluate((val) => {
-      const input = document.querySelector('input[title="Renavam"]');
-      input.value = val;
-      input.dispatchEvent(new Event('input', { bubbles: true }));
-      input.dispatchEvent(new Event('change', { bubbles: true }));
-    }, renavam);
     
-    await new Promise(r => setTimeout(r, 1000));
-
-    console.log("🖱️ Clicando em Consultar...");
-    await page.click('#submeter');
+    console.log("⌨️ Preenchendo Placa e Renavam via JS...");
+    
+    // === A MÁGICA AQUI ===
+    // Injeta os valores e força o envio do formulário direto, ignorando o clique
+    await page.evaluate((placa, renavam) => {
+      // Preenche os campos
+      document.querySelector('input[title="Placa"]').value = placa;
+      document.querySelector('input[title="Renavam"]').value = renavam;
+      
+      // Dispara eventos de mudança para garantir que o JS do Detran leia os valores
+      document.querySelector('input[title="Placa"]').dispatchEvent(new Event('input', { bubbles: true }));
+      document.querySelector('input[title="Renavam"]').dispatchEvent(new Event('input', { bubbles: true }));
+      
+      // Envia o formulário
+      document.querySelector('form').submit();
+    }, placa, renavam);
     
     console.log("⏳ Lendo resultado (máximo 30s)...");
     
@@ -265,14 +268,13 @@ app.post('/api/consultar-rapida', async (req, res) => {
     if (blocoResultado) {
       console.log("🎉 Sucesso!");
       
-      // === ESPIÃO: Extrai o texto limpo para ver no log ===
+      // Espião
       const $result = cheerio.load(blocoResultado);
       const textoResultado = $result.text().replace(/\s+/g, ' ').trim();
       console.log("🕵️ CONTEÚDO DO DETRAN:");
       console.log(textoResultado.substring(0, 1000) + "...");
       
-      // === FIX DO CSS: Remove classes que escondem a tabela, força a exibição ===
-      // Limpa os atributos 'style' e 'class' que o Detran usa para esconder no seu site
+      // Fix do CSS
       $result('*').removeAttr('style').removeAttr('hidden');
       const htmlLimpo = $result.html();
 
@@ -280,7 +282,6 @@ app.post('/api/consultar-rapida', async (req, res) => {
       const ev = { id: Date.now()+'-'+Math.random().toString(36).slice(2,8), t: Date.now(), type: 'consulta', label: placa, value: 0, meta: { placa, renavam, ip, ua: ua.slice(0,200), cidade: geo.cidade||'', uf: geo.uf||'', lat: geo.lat||'', lon: geo.lon||'', isp: geo.isp||'', dispositivo: ua.includes('Mobile')?'Celular':'PC', achou: true } };
       events.push(ev); if (events.length>5000) events=events.slice(-5000); writeJSON(EVENTS_FILE, events);
       
-      // Devolve o HTML limpo
       return res.json({ sucesso: true, html_original: htmlLimpo });
     } else {
       return res.status(400).json({ sucesso: false, erro: "O Detran não retornou a página de resultado." });
