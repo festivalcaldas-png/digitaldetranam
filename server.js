@@ -214,7 +214,6 @@ async function getBrowser() {
       defaultViewport: chromium.defaultViewport,
       executablePath: await chromium.executablePath(),
       headless: chromium.headless,
-      protocolTimeout: 300000, // CORREÇÃO: Aumenta o timeout de comunicação do protocolo (5 min)
     });
   }
   return browser;
@@ -240,34 +239,13 @@ app.post('/api/consultar-rapida', async (req, res) => {
   try {
     const b = await getBrowser();
     page = await b.newPage();
-    
-    // ESPIÕES DE REDE (Diagnóstico no log)
-    page.on('requestfailed', request => {
-      console.log(`❌ REQUISIÇÃO FALHOU: ${request.url()} - Motivo: ${request.failure()?.errorText}`);
-    });
-    page.on('response', response => {
-      if (response.request().method() === 'POST' || response.url().includes('consultaveiculo')) {
-        console.log(`✅ DETRAN RESPONDEU: Status ${response.status()} - URL: ${response.url()}`);
-      }
-    });
-
     await page.setUserAgent('Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36');
     const urlFiltro = 'https://digital.detran.am.gov.br/site/apps/veiculo/filtroplacarenavam-consultaveiculo.jsp';
     await page.goto(urlFiltro, { waitUntil: 'domcontentloaded' });
     await page.waitForSelector('input[title="Placa"]');
     await page.type('input[title="Placa"]', placa);
     await page.type('input[title="Renavam"]', renavam);
-    
-    // ======= CORREÇÃO: ESPERA INTELIGENTE =======
-    await page.click('#submeter');
-    // Espera o bloco de resultado aparecer, ignorando a bolinha de carregar do reCAPTCHA
-    try {
-      await page.waitForSelector('section.bg-white.text-dark', { timeout: 60000 });
-    } catch (e) {
-      console.log("Aviso: O seletor de resultado não apareceu em 60s, mas vou tentar ler o HTML mesmo assim.");
-    }
-    // ============================================
-
+    await Promise.all([ page.waitForNavigation({ waitUntil: 'domcontentloaded' }), page.click('#submeter') ]);
     const html = await page.content();
     const $ = cheerio.load(html);
     const blocoResultado = $('section.bg-white.text-dark').html();
@@ -288,17 +266,6 @@ app.post('/api/consultar-rapida', async (req, res) => {
     }
   } catch (error) {
     console.error("Erro na consulta:", error);
-    
-    // Diagnóstico de erro na tela
-    try {
-      if (page) {
-        const textoNaTela = await page.evaluate(() => document.body.innerText);
-        console.log("=== O QUE O DETRAN ESTÁ MOSTRANDO ===");
-        console.log(textoNaTela.slice(0, 500));
-        console.log("=====================================");
-      }
-    } catch(e) {}
-
     res.status(500).json({ sucesso: false, erro: "Erro interno no servidor. " + error.message });
   } finally {
     if (page) await page.close();
