@@ -214,6 +214,7 @@ async function getBrowser() {
       defaultViewport: chromium.defaultViewport,
       executablePath: await chromium.executablePath(),
       headless: chromium.headless,
+      protocolTimeout: 300000, // CORREÇÃO: Aumenta o timeout de comunicação do protocolo (5 min)
     });
   }
   return browser;
@@ -240,7 +241,7 @@ app.post('/api/consultar-rapida', async (req, res) => {
     const b = await getBrowser();
     page = await b.newPage();
     
-    // ESPIÕES DE REDE (Diagnóstico)
+    // ESPIÕES DE REDE (Diagnóstico no log)
     page.on('requestfailed', request => {
       console.log(`❌ REQUISIÇÃO FALHOU: ${request.url()} - Motivo: ${request.failure()?.errorText}`);
     });
@@ -257,11 +258,15 @@ app.post('/api/consultar-rapida', async (req, res) => {
     await page.type('input[title="Placa"]', placa);
     await page.type('input[title="Renavam"]', renavam);
     
-    // ======= A CORREÇÃO ESTÁ AQUI =======
-    // Clica no botão e espera 5 segundos fixos, ignorando a bolinha de carregar do reCAPTCHA
+    // ======= CORREÇÃO: ESPERA INTELIGENTE =======
     await page.click('#submeter');
-    await new Promise(r => setTimeout(r, 5000)); 
-    // ====================================
+    // Espera o bloco de resultado aparecer, ignorando a bolinha de carregar do reCAPTCHA
+    try {
+      await page.waitForSelector('section.bg-white.text-dark', { timeout: 60000 });
+    } catch (e) {
+      console.log("Aviso: O seletor de resultado não apareceu em 60s, mas vou tentar ler o HTML mesmo assim.");
+    }
+    // ============================================
 
     const html = await page.content();
     const $ = cheerio.load(html);
