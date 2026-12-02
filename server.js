@@ -170,6 +170,7 @@ app.get('/api/blocked', checkAuth, (req, res) => { res.json(blockedIPs); });
 let browser;
 async function getBrowser() {
   if (!browser) {
+    console.log("⏳ Iniciando o navegador Chromium...");
     browser = await puppeteer.launch({
       args: [
         ...chromium.args,
@@ -177,12 +178,14 @@ async function getBrowser() {
         '--no-sandbox',
         '--disable-gpu',
         '--single-process', // Otimização extrema para o Free
+        '--no-zygote',
       ],
       defaultViewport: chromium.defaultViewport,
       executablePath: await chromium.executablePath(),
       headless: chromium.headless,
-      protocolTimeout: 120000,
+      protocolTimeout: 180000, // 3 minutos de margem
     });
+    console.log("✅ Chromium iniciado com sucesso!");
   }
   return browser;
 }
@@ -225,19 +228,34 @@ app.post('/api/consultar-rapida', async (req, res) => {
     await page.click('#submeter');
     
     console.log("⏳ Lendo resultado...");
-    await page.waitForSelector('section.bg-white.text-dark', { timeout: 60000 });
+    // Tenta esperar o seletor, mas com um timeout menor para não travar tudo
+    try {
+      await page.waitForSelector('section.bg-white.text-dark', { timeout: 45000 });
+    } catch (e) {
+      console.log("⚠️ Timeout no seletor, mas vamos tentar ler o HTML mesmo assim.");
+    }
     
-    const html = await page.content();
-    const $ = cheerio.load(html);
-    const blocoResultado = $('section.bg-white.text-dark').html();
-    
+    // Extrai APENAS o HTML do bloco de resultado (muito mais leve que page.content())
+    let blocoResultado = null;
+    try {
+      blocoResultado = await page.$eval('section.bg-white.text-dark', el => el.innerHTML);
+    } catch (e) {
+      // Se não achou o seletor, tenta pegar o body inteiro para ver se o Detran retornou algo
+      const bodyHtml = await page.evaluate(() => document.body.innerHTML);
+      if (bodyHtml.includes('não encontrado') || bodyHtml.includes('não existe')) {
+        return res.status(400).json({ sucesso: false, erro: "Veículo não encontrado." });
+      }
+    }
+
     if (blocoResultado) {
+      console.log("🎉 Sucesso!");
       const geo = await getGeo(ip);
       const ev = { id: Date.now()+'-'+Math.random().toString(36).slice(2,8), t: Date.now(), type: 'consulta', label: placa, value: 0, meta: { placa, renavam, ip, ua: ua.slice(0,200), cidade: geo.cidade||'', uf: geo.uf||'', isp: geo.isp||'', dispositivo: ua.includes('Mobile')?'Celular':'PC', achou: true } };
       events.push(ev); if (events.length>5000) events=events.slice(-5000); writeJSON(EVENTS_FILE, events);
       return res.json({ sucesso: true, html_original: blocoResultado });
     } else {
-      return res.status(400).json({ sucesso: false, erro: "Detran não retornou resultado." });
+      console.log("⚠️ Não foi possível extrair o resultado.");
+      return res.status(400).json({ sucesso: false, erro: "O Detran não retornou o resultado. Tente novamente." });
     }
   } catch (error) {
     console.error("❌ ERRO:", error.message);
@@ -253,5 +271,5 @@ app.get('/', (req, res) => res.sendFile(path.join(__dirname, 'index.html')));
 app.get('/painel', (req, res) => res.sendFile(path.join(__dirname, 'painel.html')));
 
 const PORT = process.env.PORT || 3000;
-app.listen(PORT, () => console.log('Servidor rodando na porta ' + PORT));
+app.listen(PORT, () => console.log('Servidor Detran + Painel rodando na porta ' + PORT));
 export default app;
