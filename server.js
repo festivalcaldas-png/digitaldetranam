@@ -11,7 +11,6 @@ import { fileURLToPath } from 'url';
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
-// Ativa o plugin de disfarce
 puppeteer.use(StealthPlugin());
 
 const app = express();
@@ -170,11 +169,11 @@ app.post('/api/unblock-ip', checkAuth, (req, res) => {
 });
 app.get('/api/blocked', checkAuth, (req, res) => { res.json(blockedIPs); });
 
-// ============ CONSULTAR RAPIDA (RAILWAY) ============
+// ============ CONSULTAR RAPIDA (COM FIX DE ESPERA) ============
 let browser;
 async function getBrowser() {
   if (!browser) {
-    console.log("⏳ Iniciando navegador Chromium (Railway)...");
+    console.log("⏳ Iniciando navegador Chromium...");
     browser = await puppeteer.launch({
       args: [
         ...chromium.args,
@@ -184,7 +183,7 @@ async function getBrowser() {
       ],
       defaultViewport: chromium.defaultViewport,
       executablePath: await chromium.executablePath(),
-      headless: true, // OBRIGATÓRIO NO SERVIDOR
+      headless: true, 
       protocolTimeout: 180000,
     });
     console.log("✅ Chromium iniciado!");
@@ -206,7 +205,6 @@ app.post('/api/consultar-rapida', async (req, res) => {
     const b = await getBrowser();
     page = await b.newPage();
     
-    // Bloqueia imagens e fontes para o Railway aguentar
     await page.setRequestInterception(true);
     page.on('request', (req) => {
       const type = req.resourceType();
@@ -220,14 +218,14 @@ app.post('/api/consultar-rapida', async (req, res) => {
     await page.setUserAgent('Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36');
     
     console.log("🌐 Acessando Detran...");
-    await page.goto('https://digital.detran.am.gov.br/site/apps/veiculo/filtroplacarenavam-consultaveiculo.jsp', { waitUntil: 'networkidle2', timeout: 60000 });
+    await page.goto('https://digital.detran.am.gov.br/site/apps/veiculo/filtroplacarenavam-consultaveiculo.jsp', { waitUntil: 'domcontentloaded', timeout: 60000 });
     
     console.log("⌨️ Preenchendo Placa...");
     await page.waitForSelector('input[title="Placa"]');
     await page.type('input[title="Placa"]', placa, { delay: 150 });
 
     console.log("⌨️ Preenchendo Renavam...");
-    // Força o valor do Renavam via JS para burlar a máscara do site
+    // Força o valor via JS
     await page.evaluate((val) => {
       const input = document.querySelector('input[title="Renavam"]');
       input.value = val;
@@ -238,22 +236,35 @@ app.post('/api/consultar-rapida', async (req, res) => {
     await new Promise(r => setTimeout(r, 1000));
 
     console.log("🖱️ Clicando em Consultar...");
-    await Promise.all([ 
-      page.waitForNavigation({ waitUntil: 'networkidle2', timeout: 60000 }).catch(e => console.log("Aviso: Demorou para navegar, seguindo...")), 
-      page.click('#submeter') 
-    ]);
+    await page.click('#submeter');
     
-    console.log("✅ Lendo resultado...");
-    const html = await page.content();
-    const $ = cheerio.load(html);
+    console.log("⏳ Lendo resultado (máximo 30s)...");
     
-    const bodyText = $('body').text();
-    if (bodyText.includes('Código de autenticação inválido')) {
-        console.log("❌ O Detran bloqueou (Código inválido).");
-        return res.status(400).json({ sucesso: false, erro: "O Detran bloqueou a consulta." });
+    // === AQUI ESTÁ O SEGREDO PARA NÃO FICAR "ANOS" ===
+    try {
+      // Espera no máximo 30 segundos para a tabela aparecer
+      await page.waitForSelector('section.bg-white.text-dark', { timeout: 30000 });
+    } catch (timeoutError) {
+      console.log("⚠️ Timeout esperando a tabela. Lendo o que tiver na tela...");
     }
 
-    const blocoResultado = $('section.bg-white.text-dark').html();
+    // Tenta extrair o HTML do resultado
+    let blocoResultado = null;
+    try {
+      blocoResultado = await page.$eval('section.bg-white.text-dark', el => el.innerHTML);
+    } catch (e) {
+      // Se não achou o seletor, lê o body inteiro
+      const bodyHtml = await page.evaluate(() => document.body.innerHTML);
+      const $body = cheerio.load(bodyHtml);
+      
+      if ($body.text().includes('Código de autenticação inválido')) {
+         return res.status(400).json({ sucesso: false, erro: "O Detran bloqueou a consulta (Código inválido)." });
+      }
+      if ($body.text().toLowerCase().includes('não encontrado')) {
+         return res.status(400).json({ sucesso: false, erro: "Veículo não encontrado." });
+      }
+      return res.status(400).json({ sucesso: false, erro: "O Detran não retornou a tabela de resultados." });
+    }
 
     if (blocoResultado) {
       console.log("🎉 Sucesso!");
@@ -262,10 +273,6 @@ app.post('/api/consultar-rapida', async (req, res) => {
       events.push(ev); if (events.length>5000) events=events.slice(-5000); writeJSON(EVENTS_FILE, events);
       return res.json({ sucesso: true, html_original: blocoResultado });
     } else {
-      console.log("⚠️ Não achou o resultado.");
-      const textoPagina = $('body').text().toLowerCase();
-      const naoAchou = textoPagina.includes('não encontrado') || textoPagina.includes('não existe') || textoPagina.includes('inválido') || textoPagina.includes('não confere');
-      if (naoAchou) return res.status(400).json({ sucesso: false, erro: "Veículo não encontrado." });
       return res.status(400).json({ sucesso: false, erro: "O Detran não retornou a página de resultado." });
     }
   } catch (error) {
