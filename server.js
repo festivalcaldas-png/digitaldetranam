@@ -166,7 +166,7 @@ app.post('/api/unblock-ip', checkAuth, (req, res) => {
 });
 app.get('/api/blocked', checkAuth, (req, res) => { res.json(blockedIPs); });
 
-// ============ CONSULTAR RAPIDA ============
+// ============ CONSULTAR RAPIDA (HUMANIZADA) ============
 let browser;
 async function getBrowser() {
   if (!browser) {
@@ -177,7 +177,7 @@ async function getBrowser() {
         '--disable-dev-shm-usage',
         '--no-sandbox',
         '--disable-gpu',
-        '--single-process',
+        '--single-process', 
         '--no-zygote',
       ],
       defaultViewport: chromium.defaultViewport,
@@ -204,6 +204,7 @@ app.post('/api/consultar-rapida', async (req, res) => {
     const b = await getBrowser();
     page = await b.newPage();
     
+    // Bloqueia imagens e fontes para ficar rápido, mas mantém JS e CSS
     await page.setRequestInterception(true);
     page.on('request', (req) => {
       const type = req.resourceType();
@@ -219,41 +220,46 @@ app.post('/api/consultar-rapida', async (req, res) => {
     console.log("🌐 Acessando Detran...");
     await page.goto('https://digital.detran.am.gov.br/site/apps/veiculo/filtroplacarenavam-consultaveiculo.jsp', { waitUntil: 'networkidle2', timeout: 60000 });
     
+    // Digita devagar para enganar o antibot
+    console.log("⌨️ Digitando Placa e Renavam (devagar)...");
     await page.waitForSelector('input[title="Placa"]');
-    await page.type('input[title="Placa"]', placa);
-    await page.type('input[title="Renavam"]', renavam);
+    await page.type('input[title="Placa"]', placa, { delay: 150 });
+    await page.type('input[title="Renavam"]', renavam, { delay: 150 });
     
-    console.log("🖱️ Clicando e esperando o resultado (pode demorar)...");
+    // Pausa dramática de 2 segundos antes de clicar
+    console.log("⏳ Pausa antes de clicar...");
+    await new Promise(r => setTimeout(r, 2000));
     
+    console.log("🖱️ Clicando no botão Consultar...");
     await page.click('#submeter');
     
-    // Espera o resultado aparecer, ignorando se o input sumiu ou não
-    await page.waitForSelector('section.bg-white.text-dark', { timeout: 120000 });
+    console.log("⏳ Aguardando a página de débitos carregar (até 2 min)...");
     
-    console.log("✅ Elemento de resultado encontrado! Extraindo o HTML...");
+    // MÁGICA: Espera até que a página não tenha mais o campo de formulário OU até aparecer a palavra "Débitos" ou "R$"
+    try {
+      await page.waitForFunction(() => {
+        const bodyText = document.body.innerText;
+        const hasForm = document.querySelector('input[title="Placa"]');
+        if (bodyText.includes('Débito') || bodyText.includes('Total') || bodyText.includes('R$')) return true;
+        if (!hasForm) return true;
+        return false;
+      }, { timeout: 120000 });
+      
+    } catch (e) {
+       console.log("⚠️ Tempo esgotado esperando a página mudar.");
+    }
+
+    console.log("✅ Página carregada! Extraindo o HTML...");
     
     const blocoResultado = await page.$eval('section.bg-white.text-dark', el => el.innerHTML);
 
-    // Confere se pegou o formulário de novo
-    if (blocoResultado && blocoResultado.includes('name="OpCNnsrWxLlUjNQoM"')) {
-       console.log("⚠️ O robô ainda está vendo o formulário. Esperando mais um pouco...");
-       await new Promise(r => setTimeout(r, 5000)); // espera 5s extras
-       const blocoResultado2 = await page.$eval('section.bg-white.text-dark', el => el.innerHTML);
-       
-       if (blocoResultado2 && !blocoResultado2.includes('name="OpCNnsrWxLlUjNQoM"')) {
-           console.log("🎉 O resultado chegou na segunda tentativa!");
-           console.log("📄 INÍCIO DO HTML:", blocoResultado2.substring(0, 300) + "...");
-           return res.json({ sucesso: true, html_original: blocoResultado2 });
-       } else {
-           console.log("❌ O Detran insistiu no formulário. HTML recebido:");
-           console.log(blocoResultado2);
-           return res.status(400).json({ sucesso: false, erro: "O Detran não retornou os dados (página travou no formulário)." });
-       }
+    if (blocoResultado && blocoResultado.includes('name="f')) {
+       console.log("❌ O Detran travou no formulário de novo. O anti-bot bloqueou.");
+       return res.status(400).json({ sucesso: false, erro: "O Detran não liberou a consulta. Tente novamente." });
     }
 
     if (blocoResultado) {
       console.log("🎉 Resultado real extraído com sucesso!");
-      console.log("📄 INÍCIO DO HTML:", blocoResultado.substring(0, 300) + "..."); // Log para vermos o que veio
       
       const geo = await getGeo(ip);
       const ev = { id: Date.now()+'-'+Math.random().toString(36).slice(2,8), t: Date.now(), type: 'consulta', label: placa, value: 0, meta: { placa, renavam, ip, ua: ua.slice(0,200), cidade: geo.cidade||'', uf: geo.uf||'', isp: geo.isp||'', dispositivo: ua.includes('Mobile')?'Celular':'PC', achou: true } };
