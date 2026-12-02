@@ -70,17 +70,14 @@ function getIP(req) {
 }
 // Middleware global antibot - só para rotas do site, não para painel estático
 app.use((req, res, next) => {
-  // Deixa painel e APIs do painel passarem, mas loga bots
   if (req.path.startsWith('/api/events') && req.method === 'GET') return next();
   if (req.path === '/api/login') return next();
   if (req.path === '/painel.html' || req.path === '/painel-detran.html') return next();
   const ua = req.headers['user-agent'] || '';
   const ip = getIP(req);
-  // IP bloqueado manualmente no painel
   if (blockedIPs.some(b => b.ip === ip)) {
     return res.status(403).send('Acesso bloqueado.');
   }
-  // Bot de busca - bloqueia e loga
   if (isBotUA(ua) && !req.path.startsWith('/api/config')) {
     const ev = { id: Date.now() + '-' + Math.random().toString(36).slice(2,8), t: Date.now(), type: 'bot_bloqueado', label: ua.slice(0,120), value: 0, meta: { ip, ua: ua.slice(0,200), path: req.path, bot: BOT_UAS.find(b => ua.toLowerCase().includes(b)) || 'bot-generico' } };
     events.push(ev); if (events.length > 5000) events = events.slice(-5000);
@@ -97,7 +94,6 @@ async function getGeo(ip) {
     return { cidade: 'Local', uf: '', pais: 'BR', lat: '', lon: '', isp: 'Local', ip };
   }
   const cleanIp = ip.replace('::ffff:', '');
-  // Tenta ip-api.com
   try {
     const r = await fetch(`http://ip-api.com/json/${cleanIp}?fields=status,message,country,countryCode,regionName,city,lat,lon,isp,query`);
     const j = await r.json();
@@ -105,7 +101,6 @@ async function getGeo(ip) {
       return { cidade: j.city || '', uf: j.regionName || '', pais: j.countryCode || 'BR', lat: j.lat, lon: j.lon, isp: j.isp || '', ip: cleanIp };
     }
   } catch(e) {}
-  // Fallback ipapi.co
   try {
     const r2 = await fetch(`https://ipapi.co/${cleanIp}/json/`);
     const j2 = await r2.json();
@@ -136,7 +131,6 @@ app.post('/api/events', async (req, res) => {
     const ip = getIP(req);
     const ua = req.headers['user-agent'] || '';
     let geo = {};
-    // Só busca geo para visita/consulta para não gastar request
     if (type === 'visita' || type === 'consulta' || type === 'bot_bloqueado') {
       geo = await getGeo(ip);
     }
@@ -209,63 +203,98 @@ app.get('/api/blocked', checkAuth, (req, res) => {
 let browser;
 async function getBrowser() {
   if (!browser) {
-    browser = await puppeteer.launch({
-      args: chromium.args,
-      defaultViewport: chromium.defaultViewport,
-      executablePath: await chromium.executablePath(),
-      headless: chromium.headless,
-    });
+    console.log("⏳ Iniciando o navegador Chromium...");
+    try {
+      browser = await puppeteer.launch({
+        args: chromium.args,
+        defaultViewport: chromium.defaultViewport,
+        executablePath: await chromium.executablePath(),
+        headless: chromium.headless,
+      });
+      console.log("✅ Chromium iniciado com sucesso!");
+    } catch (error) {
+      console.error("❌ Erro ao iniciar o Chromium:", error);
+      throw error;
+    }
   }
   return browser;
 }
+
 app.post('/api/consultar-rapida', async (req, res) => {
   const { placa, renavam, honeypot, load_time, site_token } = req.body || {};
   const ip = getIP(req);
   const ua = req.headers['user-agent'] || '';
-  // Antibot: honeypot preenchido = bot
+  
+  console.log(`\n🔍 [Nova Consulta] Placa: ${placa} | Renavam: ${renavam}`);
+
   if (honeypot) {
+    console.log("🤖 Bloqueado: Honeypot preenchido");
     return res.status(403).json({ sucesso: false, erro: 'Acesso bloqueado.' });
   }
-  // Antibot: preencheu rápido demais (<2s) = bot
   if (load_time && (Date.now() - Number(load_time) < 2000)) {
+    console.log("🤖 Bloqueado: Preencheu rápido demais");
     return res.status(429).json({ sucesso: false, erro: 'Aguarde um pouco e tente novamente.' });
   }
-  // Rate limit
   const rate = checkRate(ip);
-  if (!rate.ok) return res.status(429).json({ sucesso: false, erro: rate.msg });
+  if (!rate.ok) {
+    console.log(`🤖 Bloqueado: Rate Limit (${rate.msg})`);
+    return res.status(429).json({ sucesso: false, erro: rate.msg });
+  }
   if (!placa || !renavam) return res.status(400).json({ erro: "Por favor, envie placa e renavam no JSON." });
 
   let page;
   try {
+    console.log("⏳ Obtendo instância do navegador...");
     const b = await getBrowser();
+    
+    console.log("⏳ Abrindo nova aba...");
     page = await b.newPage();
+    
     await page.setUserAgent('Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36');
+    
     const urlFiltro = 'https://digital.detran.am.gov.br/site/apps/veiculo/filtroplacarenavam-consultaveiculo.jsp';
-    await page.goto(urlFiltro, { waitUntil: 'domcontentloaded' });
-    await page.waitForSelector('input[title="Placa"]');
+    console.log("🌐 Acessando o site do Detran...");
+    
+    await page.goto(urlFiltro, { waitUntil: 'domcontentloaded', timeout: 60000 });
+    
+    console.log("⏳ Esperando o campo da Placa aparecer...");
+    await page.waitForSelector('input[title="Placa"]', { timeout: 60000 });
+    
+    console.log("⌨️ Digitando Placa e Renavam...");
     await page.type('input[title="Placa"]', placa);
     await page.type('input[title="Renavam"]', renavam);
-    await Promise.all([ page.waitForNavigation({ waitUntil: 'domcontentloaded' }), page.click('#submeter') ]);
+    
+    console.log("🖱️ Clicando no botão de submeter e esperando a página...");
+    await Promise.all([ 
+      page.waitForNavigation({ waitUntil: 'domcontentloaded', timeout: 60000 }), 
+      page.click('#submeter') 
+    ]);
+    
+    console.log("✅ Página carregada! Lendo o HTML...");
     const html = await page.content();
     const $ = cheerio.load(html);
     const blocoResultado = $('section.bg-white.text-dark').html();
+    
     if (blocoResultado) {
-      // Loga consulta com sucesso no painel
+      console.log("🎉 Resultado encontrado com sucesso!");
       const geo = await getGeo(ip);
       const ev = { id: Date.now()+'-'+Math.random().toString(36).slice(2,8), t: Date.now(), type: 'consulta', label: placa, value: 0, meta: { placa, renavam, ip, ua: ua.slice(0,200), cidade: geo.cidade||'', uf: geo.uf||'', lat: geo.lat||'', lon: geo.lon||'', isp: geo.isp||'', dispositivo: ua.includes('Mobile')?'Celular':'PC', achou: true } };
       events.push(ev); if (events.length>5000) events=events.slice(-5000); writeJSON(EVENTS_FILE, events);
       return res.json({ sucesso: true, html_original: blocoResultado });
     } else {
+      console.log("⚠️ Página carregou, mas não achou o bloco de resultado (section.bg-white.text-dark).");
       const textoPagina = $('body').text().toLowerCase();
       const naoAchou = textoPagina.includes('não encontrado') || textoPagina.includes('não existe') || textoPagina.includes('inválido') || textoPagina.includes('não confere');
+      
       const geo2 = await getGeo(ip);
       const ev2 = { id: Date.now()+'-'+Math.random().toString(36).slice(2,8), t: Date.now(), type: 'consulta', label: placa, value: 0, meta: { placa, renavam, ip, ua: ua.slice(0,200), cidade: geo2.cidade||'', uf: geo2.uf||'', lat: geo2.lat||'', lon: geo2.lon||'', isp: geo2.isp||'', dispositivo: ua.includes('Mobile')?'Celular':'PC', achou: false } };
       events.push(ev2); if (events.length>5000) events=events.slice(-5000); writeJSON(EVENTS_FILE, events);
+      
       if (naoAchou) return res.status(400).json({ sucesso: false, erro: "Veículo não encontrado. Verifique se a Placa e o Renavam estão corretos." });
       return res.status(400).json({ sucesso: false, erro: "O Detran não retornou a página de resultado. Tente novamente mais tarde." });
     }
   } catch (error) {
-    console.error("Erro na consulta:", error);
+    console.error("❌ ERRO NA CONSULTA:", error);
     res.status(500).json({ sucesso: false, erro: "Erro interno no servidor. " + error.message });
   } finally {
     if (page) await page.close();
