@@ -239,13 +239,32 @@ app.post('/api/consultar-rapida', async (req, res) => {
   try {
     const b = await getBrowser();
     page = await b.newPage();
+    
+    // ======= CORREÇÃO 1: ESPIÕES DE REDE (Diagnóstico) =======
+    page.on('requestfailed', request => {
+      console.log(`❌ REQUISIÇÃO FALHOU: ${request.url()} - Motivo: ${request.failure()?.errorText}`);
+    });
+    page.on('response', response => {
+      if (response.request().method() === 'POST' || response.url().includes('consultaveiculo')) {
+        console.log(`✅ DETRAN RESPONDEU: Status ${response.status()} - URL: ${response.url()}`);
+      }
+    });
+    // ========================================================
+
     await page.setUserAgent('Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36');
     const urlFiltro = 'https://digital.detran.am.gov.br/site/apps/veiculo/filtroplacarenavam-consultaveiculo.jsp';
     await page.goto(urlFiltro, { waitUntil: 'domcontentloaded' });
     await page.waitForSelector('input[title="Placa"]');
     await page.type('input[title="Placa"]', placa);
     await page.type('input[title="Renavam"]', renavam);
-    await Promise.all([ page.waitForNavigation({ waitUntil: 'domcontentloaded' }), page.click('#submeter') ]);
+    
+    // ======= CORREÇÃO 2: TIMEOUT DE 60 SEGUNDOS =======
+    await Promise.all([ 
+      page.waitForNavigation({ waitUntil: 'domcontentloaded', timeout: 60000 }), 
+      page.click('#submeter') 
+    ]);
+    // ==================================================
+
     const html = await page.content();
     const $ = cheerio.load(html);
     const blocoResultado = $('section.bg-white.text-dark').html();
@@ -266,6 +285,18 @@ app.post('/api/consultar-rapida', async (req, res) => {
     }
   } catch (error) {
     console.error("Erro na consulta:", error);
+    
+    // ======= CORREÇÃO 3: O QUE O DETRAN MOSTROU NA TELA? =======
+    try {
+      if (page) {
+        const textoNaTela = await page.evaluate(() => document.body.innerText);
+        console.log("=== O QUE O DETRAN ESTÁ MOSTRANDO ===");
+        console.log(textoNaTela.slice(0, 500));
+        console.log("=====================================");
+      }
+    } catch(e) {}
+    // ==========================================================
+
     res.status(500).json({ sucesso: false, erro: "Erro interno no servidor. " + error.message });
   } finally {
     if (page) await page.close();
