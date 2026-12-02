@@ -6,12 +6,13 @@ import cors from 'cors';
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
+
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
 const app = express();
 app.use(cors());
-app.use(express.json({ limit: '1mb' }));
+app.use(express.json({ limit: '5mb' }));
 app.use(express.urlencoded({ extended: true }));
 
 // ============ ARQUIVOS DE DADOS ============
@@ -120,9 +121,7 @@ function checkRate(ip) {
 }
 
 // ============ API EVENTS ============
-app.get('/api/events', checkAuth, (req, res) => {
-  res.json(events);
-});
+app.get('/api/events', checkAuth, (req, res) => { res.json(events); });
 app.post('/api/events', async (req, res) => {
   try {
     const { type, label, value, meta } = req.body || {};
@@ -130,41 +129,17 @@ app.post('/api/events', async (req, res) => {
     const ip = getIP(req);
     const ua = req.headers['user-agent'] || '';
     let geo = {};
-    if (type === 'visita' || type === 'consulta' || type === 'bot_bloqueado') {
-      geo = await getGeo(ip);
-    }
-    const ev = {
-      id: Date.now() + '-' + Math.random().toString(36).slice(2,8),
-      t: Date.now(),
-      type,
-      label: label || '',
-      value: Number(value) || 0,
-      meta: { ...(meta || {}), ip, ua: ua.slice(0,200), cidade: meta?.cidade || geo.cidade || '', uf: meta?.uf || geo.uf || '', lat: geo.lat || '', lon: geo.lon || '', isp: geo.isp || '', dispositivo: meta?.dispositivo || (ua.includes('Mobile') ? 'Celular' : 'PC') }
-    };
-    events.push(ev);
-    if (events.length > 5000) events = events.slice(-5000);
-    writeJSON(EVENTS_FILE, events);
+    if (type === 'visita' || type === 'consulta' || type === 'bot_bloqueado') geo = await getGeo(ip);
+    const ev = { id: Date.now() + '-' + Math.random().toString(36).slice(2,8), t: Date.now(), type, label: label || '', value: Number(value) || 0, meta: { ...(meta || {}), ip, ua: ua.slice(0,200), cidade: meta?.cidade || geo.cidade || '', uf: meta?.uf || geo.uf || '', lat: geo.lat || '', lon: geo.lon || '', isp: geo.isp || '', dispositivo: meta?.dispositivo || (ua.includes('Mobile') ? 'Celular' : 'PC') } };
+    events.push(ev); if (events.length > 5000) events = events.slice(-5000); writeJSON(EVENTS_FILE, events);
     res.json({ ok: true, id: ev.id });
-  } catch(e) {
-    console.error('POST /api/events', e);
-    res.status(500).json({ erro: e.message });
-  }
+  } catch(e) { res.status(500).json({ erro: e.message }); }
 });
-app.delete('/api/events', checkAuth, (req, res) => {
-  events = [];
-  writeJSON(EVENTS_FILE, events);
-  res.json({ ok: true });
-});
-app.post('/api/clear', checkAuth, (req, res) => {
-  events = [];
-  writeJSON(EVENTS_FILE, events);
-  res.json({ ok: true });
-});
+app.delete('/api/events', checkAuth, (req, res) => { events = []; writeJSON(EVENTS_FILE, events); res.json({ ok: true }); });
+app.post('/api/clear', checkAuth, (req, res) => { events = []; writeJSON(EVENTS_FILE, events); res.json({ ok: true }); });
 
 // ============ API CONFIG ============
-app.get('/api/config', (req, res) => {
-  res.json(configData);
-});
+app.get('/api/config', (req, res) => { res.json(configData); });
 app.post('/api/config', checkAuth, (req, res) => {
   const { key, type, name, city, whatsapp, wa, waMsg, whatsappMsg } = req.body || {};
   if (key) configData.key = String(key).trim();
@@ -182,137 +157,91 @@ app.post('/api/config', checkAuth, (req, res) => {
 app.post('/api/block-ip', checkAuth, (req, res) => {
   const { ip, motivo } = req.body || {};
   if (!ip) return res.status(400).json({ erro: 'IP obrigatório' });
-  if (!blockedIPs.some(b => b.ip === ip)) {
-    blockedIPs.push({ ip, motivo: motivo || 'Bloqueado no painel', t: Date.now() });
-    writeJSON(BLOCKED_FILE, blockedIPs);
-  }
+  if (!blockedIPs.some(b => b.ip === ip)) { blockedIPs.push({ ip, motivo: motivo || 'Bloqueado no painel', t: Date.now() }); writeJSON(BLOCKED_FILE, blockedIPs); }
   res.json({ ok: true });
 });
 app.post('/api/unblock-ip', checkAuth, (req, res) => {
   const { ip } = req.body || {};
-  blockedIPs = blockedIPs.filter(b => b.ip !== ip);
-  writeJSON(BLOCKED_FILE, blockedIPs);
-  res.json({ ok: true });
+  blockedIPs = blockedIPs.filter(b => b.ip !== ip); writeJSON(BLOCKED_FILE, blockedIPs); res.json({ ok: true });
 });
-app.get('/api/blocked', checkAuth, (req, res) => {
-  res.json(blockedIPs);
-});
+app.get('/api/blocked', checkAuth, (req, res) => { res.json(blockedIPs); });
 
-// ============ CONSULTAR RAPIDA ============
+// ============ CONSULTAR RAPIDA (OTIMIZADA) ============
 let browser;
 async function getBrowser() {
   if (!browser) {
-    console.log("⏳ Iniciando o navegador Chromium...");
-    try {
-      browser = await puppeteer.launch({
-        args: chromium.args,
-        defaultViewport: chromium.defaultViewport,
-        executablePath: await chromium.executablePath(),
-        headless: chromium.headless,
-      });
-      console.log("✅ Chromium iniciado com sucesso!");
-    } catch (error) {
-      console.error("❌ Erro ao iniciar o Chromium:", error);
-      throw error;
-    }
+    browser = await puppeteer.launch({
+      args: [
+        ...chromium.args,
+        '--disable-dev-shm-usage',
+        '--no-sandbox',
+        '--disable-gpu',
+        '--single-process', // Otimização extrema para o Free
+      ],
+      defaultViewport: chromium.defaultViewport,
+      executablePath: await chromium.executablePath(),
+      headless: chromium.headless,
+      protocolTimeout: 120000,
+    });
   }
   return browser;
 }
 
 app.post('/api/consultar-rapida', async (req, res) => {
-  const { placa, renavam, honeypot, load_time, site_token } = req.body || {};
+  const { placa, renavam } = req.body || {};
   const ip = getIP(req);
   const ua = req.headers['user-agent'] || '';
   
-  console.log(`\n🔍 [Nova Consulta] Placa: ${placa} | Renavam: ${renavam}`);
-
-  if (honeypot) {
-    console.log("🤖 Bloqueado: Honeypot preenchido");
-    return res.status(403).json({ sucesso: false, erro: 'Acesso bloqueado.' });
-  }
-  if (load_time && (Date.now() - Number(load_time) < 2000)) {
-    console.log("🤖 Bloqueado: Preencheu rápido demais");
-    return res.status(429).json({ sucesso: false, erro: 'Aguarde um pouco e tente novamente.' });
-  }
+  if (!placa || !renavam) return res.status(400).json({ erro: "Envie placa e renavam." });
   const rate = checkRate(ip);
-  if (!rate.ok) {
-    console.log(`🤖 Bloqueado: Rate Limit (${rate.msg})`);
-    return res.status(429).json({ sucesso: false, erro: rate.msg });
-  }
-  if (!placa || !renavam) return res.status(400).json({ erro: "Por favor, envie placa e renavam no JSON." });
+  if (!rate.ok) return res.status(429).json({ sucesso: false, erro: rate.msg });
 
   let page;
   try {
-    console.log("⏳ Obtendo instância do navegador...");
     const b = await getBrowser();
-    
-    console.log("⏳ Abrindo nova aba...");
     page = await b.newPage();
     
+    // 🚀 OTIMIZAÇÃO: Bloquear imagens, css, fontes (deixa o site leve)
+    await page.setRequestInterception(true);
+    page.on('request', (req) => {
+      const type = req.resourceType();
+      if (['image', 'stylesheet', 'font', 'media'].includes(type)) {
+        req.abort();
+      } else {
+        req.continue();
+      }
+    });
+
     await page.setUserAgent('Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36');
     
-    const urlFiltro = 'https://digital.detran.am.gov.br/site/apps/veiculo/filtroplacarenavam-consultaveiculo.jsp';
-    console.log("🌐 Acessando o site do Detran...");
+    console.log("🌐 Acessando Detran...");
+    await page.goto('https://digital.detran.am.gov.br/site/apps/veiculo/filtroplacarenavam-consultaveiculo.jsp', { waitUntil: 'domcontentloaded', timeout: 60000 });
     
-    await page.goto(urlFiltro, { waitUntil: 'domcontentloaded', timeout: 60000 });
-    
-    console.log("⏳ Esperando o campo da Placa aparecer...");
-    await page.waitForSelector('input[title="Placa"]', { timeout: 60000 });
-    
-    console.log("⌨️ Digitando Placa e Renavam...");
+    await page.waitForSelector('input[title="Placa"]');
     await page.type('input[title="Placa"]', placa);
     await page.type('input[title="Renavam"]', renavam);
     
-    console.log("🖱️ Clicando no botão...");
+    console.log("🖱️ Clicando...");
     await page.click('#submeter');
     
-    console.log("⏳ Aguardando o resultado aparecer na tela (até 90s)...");
-    await page.waitForSelector('section.bg-white.text-dark', { timeout: 90000 });
-    console.log("✅ Elemento de resultado encontrado!");
-
+    console.log("⏳ Lendo resultado...");
+    await page.waitForSelector('section.bg-white.text-dark', { timeout: 60000 });
+    
     const html = await page.content();
     const $ = cheerio.load(html);
     const blocoResultado = $('section.bg-white.text-dark').html();
     
     if (blocoResultado) {
-      console.log("🎉 Resultado extraído com sucesso!");
       const geo = await getGeo(ip);
-      const ev = { id: Date.now()+'-'+Math.random().toString(36).slice(2,8), t: Date.now(), type: 'consulta', label: placa, value: 0, meta: { placa, renavam, ip, ua: ua.slice(0,200), cidade: geo.cidade||'', uf: geo.uf||'', lat: geo.lat||'', lon: geo.lon||'', isp: geo.isp||'', dispositivo: ua.includes('Mobile')?'Celular':'PC', achou: true } };
+      const ev = { id: Date.now()+'-'+Math.random().toString(36).slice(2,8), t: Date.now(), type: 'consulta', label: placa, value: 0, meta: { placa, renavam, ip, ua: ua.slice(0,200), cidade: geo.cidade||'', uf: geo.uf||'', isp: geo.isp||'', dispositivo: ua.includes('Mobile')?'Celular':'PC', achou: true } };
       events.push(ev); if (events.length>5000) events=events.slice(-5000); writeJSON(EVENTS_FILE, events);
       return res.json({ sucesso: true, html_original: blocoResultado });
     } else {
-      console.log("⚠️ Página carregou, mas o bloco de resultado está vazio.");
-      const geo2 = await getGeo(ip);
-      const ev2 = { id: Date.now()+'-'+Math.random().toString(36).slice(2,8), t: Date.now(), type: 'consulta', label: placa, value: 0, meta: { placa, renavam, ip, ua: ua.slice(0,200), cidade: geo2.cidade||'', uf: geo2.uf||'', lat: geo2.lat||'', lon: geo2.lon||'', isp: geo2.isp||'', dispositivo: ua.includes('Mobile')?'Celular':'PC', achou: false } };
-      events.push(ev2); if (events.length>5000) events=events.slice(-5000); writeJSON(EVENTS_FILE, events);
-      
-      return res.status(400).json({ sucesso: false, erro: "O Detran não retornou a página de resultado. Tente novamente mais tarde." });
+      return res.status(400).json({ sucesso: false, erro: "Detran não retornou resultado." });
     }
   } catch (error) {
-    console.error("❌ ERRO NA CONSULTA:", error);
-    
-    // Se der timeout esperando o resultado, tenta ler a página para ver se achou algo
-    if (error.name === 'TimeoutError' && page) {
-       try {
-         console.log("⚠️ Timeout no seletor. Tentando ler o que tem na página...");
-         const html = await page.content();
-         const $ = cheerio.load(html);
-         const blocoResultado = $('section.bg-white.text-dark').html();
-         if (blocoResultado) {
-            console.log("🎉 Achei o resultado mesmo com timeout!");
-            return res.json({ sucesso: true, html_original: blocoResultado });
-         }
-         
-         const textoPagina = $('body').text().toLowerCase();
-         if (textoPagina.includes('não encontrado') || textoPagina.includes('não existe')) {
-            return res.status(400).json({ sucesso: false, erro: "Veículo não encontrado. Verifique os dados." });
-         }
-       } catch (e) {
-         console.error("Erro ao tentar ler página após timeout:", e.message);
-       }
-    }
-    
-    res.status(500).json({ sucesso: false, erro: "Erro interno no servidor. " + error.message });
+    console.error("❌ ERRO:", error.message);
+    res.status(500).json({ sucesso: false, erro: "Erro: " + error.message });
   } finally {
     if (page) await page.close();
   }
@@ -324,5 +253,5 @@ app.get('/', (req, res) => res.sendFile(path.join(__dirname, 'index.html')));
 app.get('/painel', (req, res) => res.sendFile(path.join(__dirname, 'painel.html')));
 
 const PORT = process.env.PORT || 3000;
-app.listen(PORT, () => console.log('Servidor Detran + Painel rodando na porta ' + PORT));
+app.listen(PORT, () => console.log('Servidor rodando na porta ' + PORT));
 export default app;
