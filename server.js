@@ -235,12 +235,11 @@ app.post('/api/consultar-rapida', async (req, res) => {
       console.log("⚠️ Timeout no seletor, mas vamos tentar ler o HTML mesmo assim.");
     }
     
-    // Extrai APENAS o HTML do bloco de resultado (muito mais leve que page.content())
+    // Extrai APENAS o HTML do bloco de resultado
     let blocoResultado = null;
     try {
       blocoResultado = await page.$eval('section.bg-white.text-dark', el => el.innerHTML);
     } catch (e) {
-      // Se não achou o seletor, tenta pegar o body inteiro para ver se o Detran retornou algo
       const bodyHtml = await page.evaluate(() => document.body.innerHTML);
       if (bodyHtml.includes('não encontrado') || bodyHtml.includes('não existe')) {
         return res.status(400).json({ sucesso: false, erro: "Veículo não encontrado." });
@@ -249,6 +248,8 @@ app.post('/api/consultar-rapida', async (req, res) => {
 
     if (blocoResultado) {
       console.log("🎉 Sucesso!");
+      console.log("📄 HTML RECEBIDO:", blocoResultado.substring(0, 500) + "..."); // Log para ver o que veio
+      
       const geo = await getGeo(ip);
       const ev = { id: Date.now()+'-'+Math.random().toString(36).slice(2,8), t: Date.now(), type: 'consulta', label: placa, value: 0, meta: { placa, renavam, ip, ua: ua.slice(0,200), cidade: geo.cidade||'', uf: geo.uf||'', isp: geo.isp||'', dispositivo: ua.includes('Mobile')?'Celular':'PC', achou: true } };
       events.push(ev); if (events.length>5000) events=events.slice(-5000); writeJSON(EVENTS_FILE, events);
