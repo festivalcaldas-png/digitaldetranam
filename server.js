@@ -170,11 +170,11 @@ app.post('/api/unblock-ip', checkAuth, (req, res) => {
 });
 app.get('/api/blocked', checkAuth, (req, res) => { res.json(blockedIPs); });
 
-// ============ CONSULTAR RAPIDA (COM STEALTH E DOCKER) ============
+// ============ CONSULTAR RAPIDA (RAILWAY) ============
 let browser;
 async function getBrowser() {
   if (!browser) {
-    console.log("⏳ Iniciando navegador Chromium...");
+    console.log("⏳ Iniciando navegador Chromium (Railway)...");
     browser = await puppeteer.launch({
       args: [
         ...chromium.args,
@@ -184,7 +184,7 @@ async function getBrowser() {
       ],
       defaultViewport: chromium.defaultViewport,
       executablePath: await chromium.executablePath(),
-      headless: chromium.headless, // No Docker, isso costuma ser 'true'
+      headless: true, // OBRIGATÓRIO NO SERVIDOR
       protocolTimeout: 180000,
     });
     console.log("✅ Chromium iniciado!");
@@ -206,7 +206,7 @@ app.post('/api/consultar-rapida', async (req, res) => {
     const b = await getBrowser();
     page = await b.newPage();
     
-    // Bloqueia imagens e fontes para o Render Free aguentar
+    // Bloqueia imagens e fontes para o Railway aguentar
     await page.setRequestInterception(true);
     page.on('request', (req) => {
       const type = req.resourceType();
