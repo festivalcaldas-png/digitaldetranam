@@ -166,7 +166,7 @@ app.post('/api/unblock-ip', checkAuth, (req, res) => {
 });
 app.get('/api/blocked', checkAuth, (req, res) => { res.json(blockedIPs); });
 
-// ============ CONSULTAR RAPIDA (OTIMIZADA) ============
+// ============ CONSULTAR RAPIDA ============
 let browser;
 async function getBrowser() {
   if (!browser) {
@@ -204,11 +204,11 @@ app.post('/api/consultar-rapida', async (req, res) => {
     const b = await getBrowser();
     page = await b.newPage();
     
-    // 🚀 OTIMIZAÇÃO: Bloquear imagens, css, fontes
+    // NÃO BLOQUEAR CSS/JS, só imagens e fontes para não quebrar o site do Detran
     await page.setRequestInterception(true);
     page.on('request', (req) => {
       const type = req.resourceType();
-      if (['image', 'stylesheet', 'font', 'media'].includes(type)) {
+      if (['image', 'font', 'media'].includes(type)) {
         req.abort();
       } else {
         req.continue();
@@ -218,37 +218,44 @@ app.post('/api/consultar-rapida', async (req, res) => {
     await page.setUserAgent('Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36');
     
     console.log("🌐 Acessando Detran...");
-    await page.goto('https://digital.detran.am.gov.br/site/apps/veiculo/filtroplacarenavam-consultaveiculo.jsp', { waitUntil: 'domcontentloaded', timeout: 60000 });
+    await page.goto('https://digital.detran.am.gov.br/site/apps/veiculo/filtroplacarenavam-consultaveiculo.jsp', { waitUntil: 'networkidle2', timeout: 60000 });
     
     await page.waitForSelector('input[title="Placa"]');
     await page.type('input[title="Placa"]', placa);
     await page.type('input[title="Renavam"]', renavam);
     
-    console.log("🖱️ Clicando e esperando a página de resultado mudar...");
+    console.log("🖱️ Clicando e esperando o resultado (pode demorar)...");
     
-    // MÁGICA AQUI: Espera o input de Placa desaparecer da tela
-    await Promise.all([
-      page.waitForFunction(() => !document.querySelector('input[title="Placa"]'), { timeout: 60000 }),
-      page.click('#submeter')
-    ]);
+    await page.click('#submeter');
     
-    console.log("✅ A página mudou! Extraindo o resultado...");
+    // Espera o resultado aparecer, ignorando se o input sumiu ou não
+    await page.waitForSelector('section.bg-white.text-dark', { timeout: 120000 });
     
-    await page.waitForSelector('section.bg-white.text-dark', { timeout: 30000 });
+    console.log("✅ Elemento de resultado encontrado! Extraindo o HTML...");
     
     const blocoResultado = await page.$eval('section.bg-white.text-dark', el => el.innerHTML);
 
-    // Confere se não é o formulário de novo
-    if (blocoResultado && !blocoResultado.includes('input')) {
+    // Confere se pegou o formulário de novo
+    if (blocoResultado && blocoResultado.includes('name="OpCNnsrWxLlUjNQoM"')) {
+       console.log("⚠️ O robô ainda está vendo o formulário. Esperando mais um pouco...");
+       await new Promise(r => setTimeout(r, 5000)); // espera 5s extras
+       const blocoResultado2 = await page.$eval('section.bg-white.text-dark', el => el.innerHTML);
+       
+       if (blocoResultado2 && !blocoResultado2.includes('name="OpCNnsrWxLlUjNQoM"')) {
+           return res.json({ sucesso: true, html_original: blocoResultado2 });
+       } else {
+           return res.status(400).json({ sucesso: false, erro: "O Detran não retornou os dados (página travou no formulário)." });
+       }
+    }
+
+    if (blocoResultado) {
       console.log("🎉 Resultado real extraído com sucesso!");
-      
       const geo = await getGeo(ip);
       const ev = { id: Date.now()+'-'+Math.random().toString(36).slice(2,8), t: Date.now(), type: 'consulta', label: placa, value: 0, meta: { placa, renavam, ip, ua: ua.slice(0,200), cidade: geo.cidade||'', uf: geo.uf||'', isp: geo.isp||'', dispositivo: ua.includes('Mobile')?'Celular':'PC', achou: true } };
       events.push(ev); if (events.length>5000) events=events.slice(-5000); writeJSON(EVENTS_FILE, events);
       return res.json({ sucesso: true, html_original: blocoResultado });
     } else {
-      console.log("⚠️ O Detran devolveu o formulário vazio ou não encontrou o veículo.");
-      return res.status(400).json({ sucesso: false, erro: "O Detran não retornou os dados. Verifique se a placa e renavam estão corretos." });
+      return res.status(400).json({ sucesso: false, erro: "O Detran não retornou os dados." });
     }
   } catch (error) {
     console.error("❌ ERRO:", error.message);
