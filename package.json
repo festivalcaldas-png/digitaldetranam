@@ -1,6 +1,7 @@
 {
   "name": "digitaldetranam",
   "version": "1.0.0",
+  "type": "module",
   "main": "server.js",
   "scripts": {
     "start": "node server.js"
@@ -13,9 +14,10 @@
     "express": "^5.3.0",
     "puppeteer-core": "^25.19.0",
     "tough-cookie": "^6.1.0",
-    "@sparticuz/chromium": "^138.0.2"
+    "@sparticuz/chromium": "^138.0.2",
+    "puppeteer-extra": "^3.3.6",
+    "puppeteer-extra-plugin-stealth": "^2.11.2"
   },
-  "type": "module",
   "engines": {
     "node": "22.x"
   }
