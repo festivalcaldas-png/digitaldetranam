@@ -14,7 +14,7 @@ app.use(cors());
 app.use(express.json({ limit: '1mb' }));
 app.use(express.urlencoded({ extended: true }));
 
-// ============ ARQUIVOS DE DADOS (persiste no Railway) ============
+// ============ ARQUIVOS DE DADOS ============
 const DATA_DIR = __dirname;
 const EVENTS_FILE = path.join(DATA_DIR, 'events.json');
 const CONFIG_FILE = path.join(DATA_DIR, 'config.json');
@@ -29,9 +29,9 @@ function writeJSON(file, data) {
 }
 let events = readJSON(EVENTS_FILE, []);
 let configData = readJSON(CONFIG_FILE, { key: '', type: 'aleatoria', name: 'DETRAN AM', city: 'MANAUS', whatsapp: '', waMsg: 'Olá! Vim pelo site do Detran e preciso de ajuda com débitos.', updatedAt: Date.now() });
-let blockedIPs = readJSON(BLOCKED_FILE, []); // [{ip, motivo, t}]
-let rateMap = new Map(); // ip -> [timestamps]
-let botLog = []; // em memória, também vai pra events como type bot_bloqueado
+let blockedIPs = readJSON(BLOCKED_FILE, []);
+let rateMap = new Map();
+let botLog = [];
 
 // ============ LOGIN ADMIN ============
 const ADMIN_EMAIL = 'dg@dg.com';
@@ -50,12 +50,12 @@ app.post('/api/login', (req, res) => {
   return res.status(401).json({ ok: false, erro: 'E-mail ou senha incorretos.' });
 });
 
-// ============ ROBOTS.TXT - bloqueia Google e todos os buscadores ============
+// ============ ROBOTS.TXT ============
 app.get('/robots.txt', (req, res) => {
   res.type('text/plain').send('User-agent: *\nDisallow: /\n');
 });
 
-// ============ ANTIBOT - bloqueia robôs de busca + bots ============
+// ============ ANTIBOT ============
 const BOT_UAS = ['googlebot','bingbot','yandexbot','baiduspider','duckduckbot','facebookexternalhit','twitterbot','applebot','slurp','sogou','exabot','facebot','ia_archiver','semrushbot','ahrefsbot','mj12bot','dotbot','petalbot','bytespider','gptbot','claudebot','perplexitybot','ccbot'];
 function isBotUA(ua) {
   if (!ua) return true;
@@ -68,7 +68,6 @@ function getIP(req) {
   if (fwd) return String(fwd).split(',')[0].trim();
   return req.ip || req.socket?.remoteAddress || 'desconhecido';
 }
-// Middleware global antibot - só para rotas do site, não para painel estático
 app.use((req, res, next) => {
   if (req.path.startsWith('/api/events') && req.method === 'GET') return next();
   if (req.path === '/api/login') return next();
@@ -88,7 +87,7 @@ app.use((req, res, next) => {
   next();
 });
 
-// ============ GEOLOCALIZAÇÃO - ip-api com fallback ============
+// ============ GEOLOCALIZAÇÃO ============
 async function getGeo(ip) {
   if (!ip || ip === 'desconhecido' || ip.startsWith('127.') || ip === '::1' || ip.startsWith('::ffff:127')) {
     return { cidade: 'Local', uf: '', pais: 'BR', lat: '', lon: '', isp: 'Local', ip };
@@ -109,7 +108,7 @@ async function getGeo(ip) {
   return { cidade: '', uf: '', pais: 'BR', lat: '', lon: '', isp: '', ip: cleanIp };
 }
 
-// ============ RATE LIMIT - 5 consultas / 10min, 20 / hora ============
+// ============ RATE LIMIT ============
 function checkRate(ip) {
   const now = Date.now();
   const arr = (rateMap.get(ip) || []).filter(t => now - t < 3600000);
@@ -162,7 +161,7 @@ app.post('/api/clear', checkAuth, (req, res) => {
   res.json({ ok: true });
 });
 
-// ============ API CONFIG - chave PIX + WhatsApp ============
+// ============ API CONFIG ============
 app.get('/api/config', (req, res) => {
   res.json(configData);
 });
@@ -199,7 +198,7 @@ app.get('/api/blocked', checkAuth, (req, res) => {
   res.json(blockedIPs);
 });
 
-// ============ CONSULTAR RAPIDA - scraper Detran + antibot ============
+// ============ CONSULTAR RAPIDA ============
 let browser;
 async function getBrowser() {
   if (!browser) {
@@ -264,44 +263,62 @@ app.post('/api/consultar-rapida', async (req, res) => {
     await page.type('input[title="Placa"]', placa);
     await page.type('input[title="Renavam"]', renavam);
     
-    console.log("🖱️ Clicando no botão de submeter e esperando a página...");
-    await Promise.all([ 
-      page.waitForNavigation({ waitUntil: 'domcontentloaded', timeout: 60000 }), 
-      page.click('#submeter') 
-    ]);
+    console.log("🖱️ Clicando no botão...");
+    await page.click('#submeter');
     
-    console.log("✅ Página carregada! Lendo o HTML...");
+    console.log("⏳ Aguardando o resultado aparecer na tela (até 90s)...");
+    await page.waitForSelector('section.bg-white.text-dark', { timeout: 90000 });
+    console.log("✅ Elemento de resultado encontrado!");
+
     const html = await page.content();
     const $ = cheerio.load(html);
     const blocoResultado = $('section.bg-white.text-dark').html();
     
     if (blocoResultado) {
-      console.log("🎉 Resultado encontrado com sucesso!");
+      console.log("🎉 Resultado extraído com sucesso!");
       const geo = await getGeo(ip);
       const ev = { id: Date.now()+'-'+Math.random().toString(36).slice(2,8), t: Date.now(), type: 'consulta', label: placa, value: 0, meta: { placa, renavam, ip, ua: ua.slice(0,200), cidade: geo.cidade||'', uf: geo.uf||'', lat: geo.lat||'', lon: geo.lon||'', isp: geo.isp||'', dispositivo: ua.includes('Mobile')?'Celular':'PC', achou: true } };
       events.push(ev); if (events.length>5000) events=events.slice(-5000); writeJSON(EVENTS_FILE, events);
       return res.json({ sucesso: true, html_original: blocoResultado });
     } else {
-      console.log("⚠️ Página carregou, mas não achou o bloco de resultado (section.bg-white.text-dark).");
-      const textoPagina = $('body').text().toLowerCase();
-      const naoAchou = textoPagina.includes('não encontrado') || textoPagina.includes('não existe') || textoPagina.includes('inválido') || textoPagina.includes('não confere');
-      
+      console.log("⚠️ Página carregou, mas o bloco de resultado está vazio.");
       const geo2 = await getGeo(ip);
       const ev2 = { id: Date.now()+'-'+Math.random().toString(36).slice(2,8), t: Date.now(), type: 'consulta', label: placa, value: 0, meta: { placa, renavam, ip, ua: ua.slice(0,200), cidade: geo2.cidade||'', uf: geo2.uf||'', lat: geo2.lat||'', lon: geo2.lon||'', isp: geo2.isp||'', dispositivo: ua.includes('Mobile')?'Celular':'PC', achou: false } };
       events.push(ev2); if (events.length>5000) events=events.slice(-5000); writeJSON(EVENTS_FILE, events);
       
-      if (naoAchou) return res.status(400).json({ sucesso: false, erro: "Veículo não encontrado. Verifique se a Placa e o Renavam estão corretos." });
       return res.status(400).json({ sucesso: false, erro: "O Detran não retornou a página de resultado. Tente novamente mais tarde." });
     }
   } catch (error) {
     console.error("❌ ERRO NA CONSULTA:", error);
+    
+    // Se der timeout esperando o resultado, tenta ler a página para ver se achou algo
+    if (error.name === 'TimeoutError' && page) {
+       try {
+         console.log("⚠️ Timeout no seletor. Tentando ler o que tem na página...");
+         const html = await page.content();
+         const $ = cheerio.load(html);
+         const blocoResultado = $('section.bg-white.text-dark').html();
+         if (blocoResultado) {
+            console.log("🎉 Achei o resultado mesmo com timeout!");
+            return res.json({ sucesso: true, html_original: blocoResultado });
+         }
+         
+         const textoPagina = $('body').text().toLowerCase();
+         if (textoPagina.includes('não encontrado') || textoPagina.includes('não existe')) {
+            return res.status(400).json({ sucesso: false, erro: "Veículo não encontrado. Verifique os dados." });
+         }
+       } catch (e) {
+         console.error("Erro ao tentar ler página após timeout:", e.message);
+       }
+    }
+    
     res.status(500).json({ sucesso: false, erro: "Erro interno no servidor. " + error.message });
   } finally {
     if (page) await page.close();
   }
 });
 
-// Servir arquivos estáticos (index.html, painel.html)
+// Servir arquivos estáticos
 app.use(express.static(__dirname));
 app.get('/', (req, res) => res.sendFile(path.join(__dirname, 'index.html')));
 app.get('/painel', (req, res) => res.sendFile(path.join(__dirname, 'painel.html')));
