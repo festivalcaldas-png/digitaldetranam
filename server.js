@@ -177,13 +177,13 @@ async function getBrowser() {
         '--disable-dev-shm-usage',
         '--no-sandbox',
         '--disable-gpu',
-        '--single-process', // Otimização extrema para o Free
+        '--single-process',
         '--no-zygote',
       ],
       defaultViewport: chromium.defaultViewport,
       executablePath: await chromium.executablePath(),
       headless: chromium.headless,
-      protocolTimeout: 180000, // 3 minutos de margem
+      protocolTimeout: 180000,
     });
     console.log("✅ Chromium iniciado com sucesso!");
   }
@@ -204,7 +204,7 @@ app.post('/api/consultar-rapida', async (req, res) => {
     const b = await getBrowser();
     page = await b.newPage();
     
-    // 🚀 OTIMIZAÇÃO: Bloquear imagens, css, fontes (deixa o site leve)
+    // 🚀 OTIMIZAÇÃO: Bloquear imagens, css, fontes
     await page.setRequestInterception(true);
     page.on('request', (req) => {
       const type = req.resourceType();
@@ -224,42 +224,39 @@ app.post('/api/consultar-rapida', async (req, res) => {
     await page.type('input[title="Placa"]', placa);
     await page.type('input[title="Renavam"]', renavam);
     
-    console.log("🖱️ Clicando...");
-    await page.click('#submeter');
+    console.log("🖱️ Clicando e esperando a página de resultado mudar...");
     
-    console.log("⏳ Lendo resultado...");
-    // Tenta esperar o seletor, mas com um timeout menor para não travar tudo
-    try {
-      await page.waitForSelector('section.bg-white.text-dark', { timeout: 45000 });
-    } catch (e) {
-      console.log("⚠️ Timeout no seletor, mas vamos tentar ler o HTML mesmo assim.");
-    }
+    // MÁGICA AQUI: Espera o input de Placa desaparecer da tela
+    await Promise.all([
+      page.waitForFunction(() => !document.querySelector('input[title="Placa"]'), { timeout: 60000 }),
+      page.click('#submeter')
+    ]);
     
-    // Extrai APENAS o HTML do bloco de resultado
-    let blocoResultado = null;
-    try {
-      blocoResultado = await page.$eval('section.bg-white.text-dark', el => el.innerHTML);
-    } catch (e) {
-      const bodyHtml = await page.evaluate(() => document.body.innerHTML);
-      if (bodyHtml.includes('não encontrado') || bodyHtml.includes('não existe')) {
-        return res.status(400).json({ sucesso: false, erro: "Veículo não encontrado." });
-      }
-    }
+    console.log("✅ A página mudou! Extraindo o resultado...");
+    
+    await page.waitForSelector('section.bg-white.text-dark', { timeout: 30000 });
+    
+    const blocoResultado = await page.$eval('section.bg-white.text-dark', el => el.innerHTML);
 
-    if (blocoResultado) {
-      console.log("🎉 Sucesso!");
-      console.log("📄 HTML RECEBIDO:", blocoResultado.substring(0, 500) + "..."); // Log para ver o que veio
+    // Confere se não é o formulário de novo
+    if (blocoResultado && !blocoResultado.includes('input')) {
+      console.log("🎉 Resultado real extraído com sucesso!");
       
       const geo = await getGeo(ip);
       const ev = { id: Date.now()+'-'+Math.random().toString(36).slice(2,8), t: Date.now(), type: 'consulta', label: placa, value: 0, meta: { placa, renavam, ip, ua: ua.slice(0,200), cidade: geo.cidade||'', uf: geo.uf||'', isp: geo.isp||'', dispositivo: ua.includes('Mobile')?'Celular':'PC', achou: true } };
       events.push(ev); if (events.length>5000) events=events.slice(-5000); writeJSON(EVENTS_FILE, events);
       return res.json({ sucesso: true, html_original: blocoResultado });
     } else {
-      console.log("⚠️ Não foi possível extrair o resultado.");
-      return res.status(400).json({ sucesso: false, erro: "O Detran não retornou o resultado. Tente novamente." });
+      console.log("⚠️ O Detran devolveu o formulário vazio ou não encontrou o veículo.");
+      return res.status(400).json({ sucesso: false, erro: "O Detran não retornou os dados. Verifique se a placa e renavam estão corretos." });
     }
   } catch (error) {
     console.error("❌ ERRO:", error.message);
+    
+    if (error.name === 'TimeoutError') {
+       return res.status(500).json({ sucesso: false, erro: "O site do Detran demorou muito para responder. Tente novamente." });
+    }
+    
     res.status(500).json({ sucesso: false, erro: "Erro: " + error.message });
   } finally {
     if (page) await page.close();
