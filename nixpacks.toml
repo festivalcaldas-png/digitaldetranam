@@ -1,5 +1,5 @@
 [phases.setup]
-nixPkgs = ["nodejs_22", "chromium", "unzip", "xvfb"]
+nixPkgs = ["nodejs_22", "chromium", "unzip", "xvfb-run"]
 
 [phases.install]
 cmds = ["npm install --omit=dev"]
