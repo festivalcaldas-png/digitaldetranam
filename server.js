@@ -11,6 +11,7 @@ import { fileURLToPath } from 'url';
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
+// A chave pode vir das variáveis do Railway ou ser essa fixa
 const TWOCAPTCHA_API_KEY = process.env.TWOCAPTCHA_API_KEY || '2ce058ef757a1700d76f028f651265c3';
 
 puppeteer.use(StealthPlugin());
@@ -163,14 +164,14 @@ app.post('/api/unblock-ip', checkAuth, (req, res) => {
 });
 app.get('/api/blocked', checkAuth, (req, res) => { res.json(blockedIPs); });
 
-// ============ BROWSER PERSISTENTE ============
+// ============ BROWSER PERSISTENTE (Modo Visível + Xvfb) ============
 let browser;
 
 async function getBrowser() {
   if (!browser || !browser.connected) {
-    console.log("⏳ Iniciando navegador (Ambiente Linux Railway)...");
+    console.log("⏳ Iniciando navegador (Ambiente Linux Railway - Tela Virtual)...");
     browser = await puppeteer.launch({
-      headless: 'new',
+      headless: false, // MANTÉM VISÍVEL (o Xvfb cria a tela virtual no fundo)
       ignoreHTTPSErrors: true,
       args: [
         '--no-sandbox',
@@ -181,8 +182,8 @@ async function getBrowser() {
         '--no-proxy-server',
         '--proxy-bypass-list=*',
         '--ignore-certificate-errors',
-        '--single-process', // IMPORTANTE PARA RAILWAY
-        '--no-zygote'       // IMPORTANTE PARA RAILWAY
+        '--window-position=0,0',
+        '--window-size=1280,900'
       ],
       defaultViewport: null,
     });
