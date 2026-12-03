@@ -11,7 +11,6 @@ import { fileURLToPath } from 'url';
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
-// A chave pode vir das variáveis do Railway ou ser essa fixa
 const TWOCAPTCHA_API_KEY = process.env.TWOCAPTCHA_API_KEY || '2ce058ef757a1700d76f028f651265c3';
 
 puppeteer.use(StealthPlugin());
@@ -19,7 +18,8 @@ puppeteer.use(
   RecaptchaPlugin({
     provider: { id: '2captcha', token: TWOCAPTCHA_API_KEY },
     visualFeedback: false,
-    solveInactiveChallenges: true // <--- A CORREÇÃO ESTÁ AQUI
+    solveInactiveChallenges: true,
+    solveScoreBased: true // <--- ESSA É A CHAVE PARA O DETRAN
   })
 );
 
