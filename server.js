@@ -18,7 +18,8 @@ puppeteer.use(StealthPlugin());
 puppeteer.use(
   RecaptchaPlugin({
     provider: { id: '2captcha', token: TWOCAPTCHA_API_KEY },
-    visualFeedback: false
+    visualFeedback: false,
+    solveInactiveChallenges: true // <--- A CORREÇÃO ESTÁ AQUI
   })
 );
 
