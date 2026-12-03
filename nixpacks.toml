@@ -1,5 +1,5 @@
 [phases.setup]
-nixPkgs = ["nodejs_22", "chromium", "unzip"]
+nixPkgs = ["nodejs_22", "chromium", "unzip", "xvfb"]
 
 [phases.install]
 cmds = ["npm install --omit=dev"]
@@ -8,4 +8,4 @@ cmds = ["npm install --omit=dev"]
 cmds = ["echo build-ok"]
 
 [start]
-cmd = "node server.js"
+cmd = "xvfb-run --auto-servernum --server-args='-screen 0 1280x900x24' node server.js"
