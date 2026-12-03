@@ -1,7 +1,7 @@
 import express from 'express';
 import puppeteer from 'puppeteer-extra';
 import StealthPlugin from 'puppeteer-extra-plugin-stealth';
-import chromium from '@sparticuz/chromium';
+import RecaptchaPlugin from 'puppeteer-extra-plugin-recaptcha';
 import * as cheerio from 'cheerio';
 import cors from 'cors';
 import fs from 'fs';
@@ -11,15 +11,21 @@ import { fileURLToPath } from 'url';
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
-// Ativa o plugin de disfarce
+const TWOCAPTCHA_API_KEY = process.env.TWOCAPTCHA_API_KEY || '2ce058ef757a1700d76f028f651265c3';
+
 puppeteer.use(StealthPlugin());
+puppeteer.use(
+  RecaptchaPlugin({
+    provider: { id: '2captcha', token: TWOCAPTCHA_API_KEY },
+    visualFeedback: false
+  })
+);
 
 const app = express();
 app.use(cors());
-app.use(express.json({ limit: '5mb' }));
+app.use(express.json({ limit: '1mb' }));
 app.use(express.urlencoded({ extended: true }));
 
-// ============ ARQUIVOS DE DADOS ============
 const DATA_DIR = __dirname;
 const EVENTS_FILE = path.join(DATA_DIR, 'events.json');
 const CONFIG_FILE = path.join(DATA_DIR, 'config.json');
@@ -38,7 +44,6 @@ let blockedIPs = readJSON(BLOCKED_FILE, []);
 let rateMap = new Map();
 let botLog = [];
 
-// ============ LOGIN ADMIN ============
 const ADMIN_EMAIL = 'dg@dg.com';
 const ADMIN_PASS = 'anonovo';
 const ADMIN_TOKEN = Buffer.from(ADMIN_EMAIL + ':' + ADMIN_PASS).toString('base64');
@@ -55,12 +60,10 @@ app.post('/api/login', (req, res) => {
   return res.status(401).json({ ok: false, erro: 'E-mail ou senha incorretos.' });
 });
 
-// ============ ROBOTS.TXT ============
 app.get('/robots.txt', (req, res) => {
   res.type('text/plain').send('User-agent: *\nDisallow: /\n');
 });
 
-// ============ ANTIBOT ============
 const BOT_UAS = ['googlebot','bingbot','yandexbot','baiduspider','duckduckbot','facebookexternalhit','twitterbot','applebot','slurp','sogou','exabot','facebot','ia_archiver','semrushbot','ahrefsbot','mj12bot','dotbot','petalbot','bytespider','gptbot','claudebot','perplexitybot','ccbot'];
 function isBotUA(ua) {
   if (!ua) return true;
@@ -92,7 +95,6 @@ app.use((req, res, next) => {
   next();
 });
 
-// ============ GEOLOCALIZAÇÃO ============
 async function getGeo(ip) {
   if (!ip || ip === 'desconhecido' || ip.startsWith('127.') || ip === '::1' || ip.startsWith('::ffff:127')) {
     return { cidade: 'Local', uf: '', pais: 'BR', lat: '', lon: '', isp: 'Local', ip };
@@ -105,26 +107,19 @@ async function getGeo(ip) {
       return { cidade: j.city || '', uf: j.regionName || '', pais: j.countryCode || 'BR', lat: j.lat, lon: j.lon, isp: j.isp || '', ip: cleanIp };
     }
   } catch(e) {}
-  try {
-    const r2 = await fetch(`https://ipapi.co/${cleanIp}/json/`);
-    const j2 = await r2.json();
-    if (!j2.error) return { cidade: j2.city || '', uf: j2.region || '', pais: j2.country_code || 'BR', lat: j2.latitude, lon: j2.longitude, isp: j2.org || '', ip: cleanIp };
-  } catch(e) {}
   return { cidade: '', uf: '', pais: 'BR', lat: '', lon: '', isp: '', ip: cleanIp };
 }
 
-// ============ RATE LIMIT ============
 function checkRate(ip) {
   const now = Date.now();
   const arr = (rateMap.get(ip) || []).filter(t => now - t < 3600000);
   const last10 = arr.filter(t => now - t < 600000);
-  if (last10.length >= 5) return { ok: false, msg: 'Muitas consultas. Aguarde 10 minutos.' };
-  if (arr.length >= 20) return { ok: false, msg: 'Muitas consultas. Aguarde 1 hora.' };
+  if (last10.length >= 3) return { ok: false, msg: 'Muitas consultas. Aguarde 10 minutos.' };
+  if (arr.length >= 10) return { ok: false, msg: 'Muitas consultas. Aguarde 1 hora.' };
   arr.push(now); rateMap.set(ip, arr);
   return { ok: true };
 }
 
-// ============ API EVENTS ============
 app.get('/api/events', checkAuth, (req, res) => { res.json(events); });
 app.post('/api/events', async (req, res) => {
   try {
@@ -142,7 +137,6 @@ app.post('/api/events', async (req, res) => {
 app.delete('/api/events', checkAuth, (req, res) => { events = []; writeJSON(EVENTS_FILE, events); res.json({ ok: true }); });
 app.post('/api/clear', checkAuth, (req, res) => { events = []; writeJSON(EVENTS_FILE, events); res.json({ ok: true }); });
 
-// ============ API CONFIG ============
 app.get('/api/config', (req, res) => { res.json(configData); });
 app.post('/api/config', checkAuth, (req, res) => {
   const { key, type, name, city, whatsapp, wa, waMsg, whatsappMsg } = req.body || {};
@@ -157,7 +151,6 @@ app.post('/api/config', checkAuth, (req, res) => {
   res.json({ ok: true, config: configData });
 });
 
-// ============ BLOQUEIO DE IP ============
 app.post('/api/block-ip', checkAuth, (req, res) => {
   const { ip, motivo } = req.body || {};
   if (!ip) return res.status(400).json({ erro: 'IP obrigatório' });
@@ -170,28 +163,35 @@ app.post('/api/unblock-ip', checkAuth, (req, res) => {
 });
 app.get('/api/blocked', checkAuth, (req, res) => { res.json(blockedIPs); });
 
-// ============ CONSULTAR RAPIDA (FIX DO ENVIO VIA JS) ============
+// ============ BROWSER PERSISTENTE ============
 let browser;
+
 async function getBrowser() {
-  if (!browser) {
-    console.log("⏳ Iniciando navegador Chromium...");
+  if (!browser || !browser.connected) {
+    console.log("⏳ Iniciando navegador (Ambiente Linux Railway)...");
     browser = await puppeteer.launch({
+      headless: 'new',
+      ignoreHTTPSErrors: true,
       args: [
-        ...chromium.args,
-        '--disable-dev-shm-usage',
         '--no-sandbox',
-        '--disable-gpu',
+        '--disable-setuid-sandbox',
+        '--disable-dev-shm-usage',
+        '--disable-blink-features=AutomationControlled',
+        '--lang=pt-BR',
+        '--no-proxy-server',
+        '--proxy-bypass-list=*',
+        '--ignore-certificate-errors',
+        '--single-process', // IMPORTANTE PARA RAILWAY
+        '--no-zygote'       // IMPORTANTE PARA RAILWAY
       ],
-      defaultViewport: chromium.defaultViewport,
-      executablePath: await chromium.executablePath(),
-      headless: true, 
-      protocolTimeout: 180000,
+      defaultViewport: null,
     });
-    console.log("✅ Chromium iniciado!");
+    console.log("✅ Navegador iniciado!");
   }
   return browser;
 }
 
+// ============ CONSULTAR RÁPIDA ============
 app.post('/api/consultar-rapida', async (req, res) => {
   const { placa, renavam } = req.body || {};
   const ip = getIP(req);
@@ -205,96 +205,110 @@ app.post('/api/consultar-rapida', async (req, res) => {
   try {
     const b = await getBrowser();
     page = await b.newPage();
+    await page.setUserAgent('Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36');
+    await page.setExtraHTTPHeaders({ 'Accept-Language': 'pt-BR,pt;q=0.9,en;q=0.8' });
+
+    console.log(`[${placa}] 🌐 Acessando Detran...`);
+    await page.goto(
+      'https://digital.detran.am.gov.br/site/apps/veiculo/filtroplacarenavam-consultaveiculo.jsp',
+      { waitUntil: 'networkidle2', timeout: 60000 }
+    );
+
+    await page.waitForSelector('input[title="Placa"]', { timeout: 30000 });
     
-    await page.setRequestInterception(true);
-    page.on('request', (req) => {
-      const type = req.resourceType();
-      if (['image', 'font', 'media'].includes(type)) {
-        req.abort();
-      } else {
-        req.continue();
+    console.log(`[${placa}] ⌨️ Preenchendo Placa e Renavam...`);
+    await page.evaluate((p, r) => {
+      const elPlaca = document.querySelector('input[title="Placa"]');
+      if (elPlaca) {
+        elPlaca.value = p;
+        elPlaca.dispatchEvent(new Event('input', { bubbles: true }));
       }
+      const elRenavam = document.querySelector('input[title="Renavam"]');
+      if (elRenavam) {
+        elRenavam.value = r;
+        elRenavam.dispatchEvent(new Event('input', { bubbles: true }));
+        elRenavam.dispatchEvent(new Event('change', { bubbles: true }));
+        elRenavam.dispatchEvent(new Event('blur', { bubbles: true }));
+      }
+    }, placa, renavam);
+
+    console.log(`[${placa}] 🤖 Resolvendo reCAPTCHA via 2Captcha...`);
+    try {
+      const captchaResult = await page.solveRecaptchas();
+      const token = captchaResult.captchas[0]?.token;
+      
+      if (token) {
+        console.log(`[${placa}] ✅ reCAPTCHA resolvido! Token: ${token.substring(0, 20)}...`);
+        await page.evaluate((t) => {
+          const el = document.getElementById('g-recaptcha-response');
+          if (el) {
+            el.value = t;
+            el.dispatchEvent(new Event('change', { bubbles: true }));
+          }
+        }, token);
+        await new Promise(r => setTimeout(r, 2000));
+      } else {
+        console.log(`[${placa}] ⚠️ Token não retornado pelo 2Captcha.`);
+      }
+    } catch (err) {
+      console.log(`[${placa}] ⚠️ Erro no reCAPTCHA:`, err.message);
+    }
+
+    console.log(`[${placa}] 🖱️ Clicando em Consultar...`);
+    let dialogMessage = '';
+    page.on('dialog', async dialog => {
+      dialogMessage = dialog.message();
+      console.log(`[${placa}] ⚠️ POPUP DETRAN:`, dialogMessage);
+      try { await dialog.accept(); } catch(e) {}
     });
 
-    await page.setUserAgent('Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36');
+    await page.evaluate(() => {
+      const btn = document.getElementById('submeter');
+      if (btn) btn.click();
+    });
+
+    await page.waitForNavigation({ waitUntil: 'networkidle2', timeout: 30000 }).catch(() => {});
+    await new Promise(r => setTimeout(r, 2000));
+
+    const html = await page.content();
+    const $ = cheerio.load(html);
     
-    console.log("🌐 Acessando Detran...");
-    await page.goto('https://digital.detran.am.gov.br/site/apps/veiculo/filtroplacarenavam-consultaveiculo.jsp', { waitUntil: 'domcontentloaded', timeout: 60000 });
-    
-    // Espera o formulário estar pronto
-    await page.waitForSelector('input[title="Placa"]');
-    
-    console.log("⌨️ Preenchendo Placa e Renavam via JS...");
-    
-    // === A MÁGICA AQUI ===
-    // Injeta os valores e força o envio do formulário direto, ignorando o clique
-    await page.evaluate((placa, renavam) => {
-      // Preenche os campos
-      document.querySelector('input[title="Placa"]').value = placa;
-      document.querySelector('input[title="Renavam"]').value = renavam;
-      
-      // Dispara eventos de mudança para garantir que o JS do Detran leia os valores
-      document.querySelector('input[title="Placa"]').dispatchEvent(new Event('input', { bubbles: true }));
-      document.querySelector('input[title="Renavam"]').dispatchEvent(new Event('input', { bubbles: true }));
-      
-      // Envia o formulário
-      document.querySelector('form').submit();
-    }, placa, renavam);
-    
-    console.log("⏳ Lendo resultado (máximo 30s)...");
-    
-    try {
-      await page.waitForSelector('section.bg-white.text-dark', { timeout: 30000 });
-    } catch (timeoutError) {
-      console.log("⚠️ Timeout esperando a tabela. Lendo o que tiver na tela...");
+    if (dialogMessage.includes('Código de autenticação inválido') || html.includes('Código de autenticação inválido')) {
+      console.log(`[${placa}] ❌ O Detran bloqueou a consulta.`);
+      return res.status(400).json({ sucesso: false, erro: "O Detran bloqueou a consulta." });
     }
 
-    let blocoResultado = null;
-    try {
-      blocoResultado = await page.$eval('section.bg-white.text-dark', el => el.innerHTML);
-    } catch (e) {
-      const bodyHtml = await page.evaluate(() => document.body.innerHTML);
-      const $body = cheerio.load(bodyHtml);
-      
-      if ($body.text().includes('Código de autenticação inválido')) {
-         return res.status(400).json({ sucesso: false, erro: "O Detran bloqueou a consulta (Código inválido)." });
-      }
-      if ($body.text().toLowerCase().includes('não encontrado')) {
-         return res.status(400).json({ sucesso: false, erro: "Veículo não encontrado." });
-      }
-      return res.status(400).json({ sucesso: false, erro: "O Detran não retornou a tabela de resultados." });
-    }
+    const blocoResultado = $('section.bg-white.text-dark').html();
 
     if (blocoResultado) {
-      console.log("🎉 Sucesso!");
-      
-      // Espião
-      const $result = cheerio.load(blocoResultado);
-      const textoResultado = $result.text().replace(/\s+/g, ' ').trim();
-      console.log("🕵️ CONTEÚDO DO DETRAN:");
-      console.log(textoResultado.substring(0, 1000) + "...");
-      
-      // Fix do CSS
-      $result('*').removeAttr('style').removeAttr('hidden');
-      const htmlLimpo = $result.html();
-
+      console.log(`[${placa}] 🎉 Sucesso!`);
       const geo = await getGeo(ip);
-      const ev = { id: Date.now()+'-'+Math.random().toString(36).slice(2,8), t: Date.now(), type: 'consulta', label: placa, value: 0, meta: { placa, renavam, ip, ua: ua.slice(0,200), cidade: geo.cidade||'', uf: geo.uf||'', lat: geo.lat||'', lon: geo.lon||'', isp: geo.isp||'', dispositivo: ua.includes('Mobile')?'Celular':'PC', achou: true } };
-      events.push(ev); if (events.length>5000) events=events.slice(-5000); writeJSON(EVENTS_FILE, events);
-      
-      return res.json({ sucesso: true, html_original: htmlLimpo });
-    } else {
-      return res.status(400).json({ sucesso: false, erro: "O Detran não retornou a página de resultado." });
+      const ev = {
+        id: Date.now() + '-' + Math.random().toString(36).slice(2,8),
+        t: Date.now(), type: 'consulta', label: placa, value: 0,
+        meta: {
+          placa, renavam, ip, ua: ua.slice(0,200),
+          cidade: geo.cidade||'', uf: geo.uf||'', lat: geo.lat||'', lon: geo.lon||'',
+          isp: geo.isp||'', dispositivo: ua.includes('Mobile')?'Celular':'PC', achou: true
+        }
+      };
+      events.push(ev);
+      if (events.length > 5000) events = events.slice(-5000);
+      writeJSON(EVENTS_FILE, events);
+      return res.json({ sucesso: true, html_original: blocoResultado });
     }
+
+    console.log(`[${placa}] ⚠️ Veículo não encontrado ou sem resultado.`);
+    return res.status(400).json({ sucesso: false, erro: "Veículo não encontrado." });
+
   } catch (error) {
-    console.error("❌ ERRO NO SERVIDOR:", error.message);
+    console.error(`[${placa}] ❌ ERRO NO SERVIDOR:`, error.message);
     res.status(500).json({ sucesso: false, erro: "Erro: " + error.message });
   } finally {
-    if (page) await page.close();
+    if (page && !page.isClosed()) await page.close();
   }
 });
 
-// Servir arquivos estáticos
 app.use(express.static(__dirname));
 app.get('/', (req, res) => res.sendFile(path.join(__dirname, 'index.html')));
 app.get('/painel', (req, res) => res.sendFile(path.join(__dirname, 'painel.html')));
